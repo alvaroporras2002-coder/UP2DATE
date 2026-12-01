@@ -77,13 +77,37 @@ const cta = lang => link(`${textFor(lang)('Prueba UP2DATE','Try UP2DATE')} ${ico
 export function planCards(lang, interactive = false, current = '') {
   const t = textFor(lang);
   return Object.entries(plans).map(([key,plan]) => {
-    const benefits = {
-      inicio: [t('Hasta 50 alumnos activos','Up to 50 active students'),t('Cuotas y registro de pagos','Monthly fees and payment records'),t('Recordatorios individuales','Individual reminders')],
-      impulso: [t('Hasta 200 alumnos activos','Up to 200 active students'),t('Grupos y filtros avanzados','Groups and advanced filters'),t('Plantillas y exportación CSV','Templates and CSV export')],
-      expansion: [t('Hasta 500 alumnos activos','Up to 500 active students'),t('Todo lo incluido en Impulso','Everything in Growth'), t('Sedes y reportes consolidados','Locations and consolidated reports')]
-    }[key];
+    const core = [
+      t('Directorio con importación Excel y CSV','Directory with Excel and CSV import'),
+      t('Emisión mensual y tarifas por alumno','Monthly fee issuance and individual rates'),
+      t('Pagos, abonos, descuentos e historial','Payments, partial payments, discounts and history'),
+      t('Recordatorios por WhatsApp y notas','WhatsApp reminders and follow-up notes')
+    ];
+    const growth = [
+      t('Organización de alumnos por grupo','Student organization by group'),
+      t('Filtros por grupo y estado del alumno','Filters by group and student status'),
+      t('Filtro de cobros por estado de pago','Fee filtering by payment status'),
+      t('Plantillas reutilizables para recordatorios','Reusable reminder templates'),
+      t('Exportación de mensualidades en CSV','Monthly fee CSV export')
+    ];
+    const multiSite = [
+      t('Administración de varias sedes','Multi-location management'),
+      t('Totales y reportes por sede','Location totals and reports'),
+      t('Vista consolidada de todas las sedes','Consolidated view across locations')
+    ];
+    const audience = {
+      inicio: t('Para empezar a ordenar los cobros de tu academia.','For getting your academy’s monthly fees organized.'),
+      impulso: t('Para academias que manejan varios grupos y necesitan más control.','For academies managing several groups that need more control.'),
+      expansion: t('Para academias que gestionan cobros en varias sedes.','For academies managing collections across multiple locations.')
+    };
+    const benefits = [
+      t(`Hasta ${plan.limit} alumnos activos`,`Up to ${plan.limit} active students`),
+      ...core, ...(plan.groups ? growth : []), ...(plan.sites ? multiSite : [])
+    ];
     return `<article class="plan-card ${key === 'impulso' ? 'featured' : ''}" data-motion="plan">
+      ${key === 'impulso' ? `<span class="plan-recommended">${t('Opción recomendada','Recommended plan')}</span>` : ''}
       <h3>UP2DATE ${plan[lang]}</h3><p class="plan-price"><small>US$</small>${plan.price}<span>/ ${t('mes','month')}</span></p>
+      <p class="plan-audience">${audience[key]}</p>
       <ul>${benefits.map(item => `<li>${icon('check',17)} ${item}</li>`).join('')}</ul>
       ${interactive ? btn(current === key ? t('Plan actual','Current plan') : t('Elegir','Select') + ' ' + plan[lang], 'choose-plan', key === 'impulso' ? 'primary' : 'outline', `data-key="${key}" ${current === key ? 'disabled' : ''}`) : ''}</article>`;
   }).join('');
@@ -123,6 +147,34 @@ const examples = [
   ['music-02','Escenario de música','Music scenario','Organiza tarifas individuales y conserva el importe emitido cada mes cuando cambie una tarifa.','Set individual fees and keep past amounts intact when someone’s rate changes.','Profesora de piano en un estudio','Piano teacher in a studio']
 ];
 
+function reviewCarousel(lang) {
+  const t = textFor(lang);
+  const samples = [
+    ['Estudio Paso Claro',5,t('Cargué la lista de alumnas desde Excel y revisé los duplicados antes de emitir las cuotas.','I uploaded the student list from Excel and checked for duplicates before issuing fees.'),'es'],
+    ['Cedar Court Sports Lab',4,t('El filtro de atraso me ayudó a decidir a quién escribir primero después del entrenamiento.','The overdue filter helped me decide who to contact first after practice.'),'en'],
+    ['Aula Horizonte',5,t('Una familia pagó en dos partes. Registré cada abono y pude ver lo que seguía pendiente.','A family paid in two parts. I recorded each payment and could still see what was owed.'),'es'],
+    ['Northline Arts Workshop',5,t('Pude revisar los cobros de cada sede y luego consultar el total de ambas.','I could review collections by location and then see the combined total.'),'en'],
+    ['Cantera del Valle',4,t('Dejé una nota cuando un encargado se comprometió a pagar el viernes.','I left a note when a parent said they would pay on Friday.'),'es']
+  ];
+  return `<section class="wrap reviews" id="opiniones" aria-labelledby="review-title">
+    <div class="review-header">
+      <div><h2 id="review-title">${t('Cómo podría usarlo tu academia','How your academy could use it')}</h2><p>${t('Reseñas ficticias de ejemplo. Los nombres, las calificaciones y los comentarios son inventados.','Fictional example reviews. Names, ratings and comments are invented.')}</p></div>
+      <div class="actions">
+        ${btn(t('Anterior','Previous'),'review-slide','outline','data-key="-1" aria-controls="review-track"')}
+        ${btn(t('Siguiente','Next'),'review-slide','outline','data-key="1" aria-controls="review-track"')}
+      </div>
+    </div>
+    <ul id="review-track" class="review-track" tabindex="0" aria-label="${t('Carrusel de reseñas ficticias','Fictional review carousel')}">
+      ${samples.map(([name,rating,quote,language])=>`<li class="review-card">
+        <span class="review-rating" aria-label="${t(`${rating} de 5 estrellas`,`${rating} out of 5 stars`)}"><span aria-hidden="true">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span></span>
+        <blockquote><p>${quote}</p></blockquote><strong lang="${language}">${name}</strong>
+        <small>${t('Empresa ficticia','Fictional company')}</small>
+      </li>`).join('')}
+    </ul>
+    ${link(t('Compartir mi experiencia real','Share my real experience'),WA+'?text='+encodeURIComponent(t('Hola, quiero compartir mi experiencia con UP2DATE.','Hi, I’d like to share my feedback about UP2DATE.')),'outline',external)}
+  </section>`;
+}
+
 export function landing(lang) {
   const t = textFor(lang);
   const features = [
@@ -130,15 +182,9 @@ export function landing(lang) {
     ['people','Lleva un historial por alumno','Keep a history for each student','Registra el pago de una familia y encuentra su historial cuando lo necesites.','Record a family’s payment and find their history whenever you need it.'],
     ['message','Prepara recordatorios en segundos','Prepare reminders in seconds','Abre en WhatsApp un mensaje con el importe y tus instrucciones de pago.','Open a WhatsApp message with the amount and your payment instructions.']
   ];
-  const comparisons = [
-    [t('Capacidad de alumnos','Student capacity'),'50','200','500'],
-    [t('Control de mensualidades y recordatorios','Monthly fee tracking and reminders'),true,true,true],
-    [t('Grupos, filtros y exportación CSV','Groups, filters and CSV export'),false,true,true],
-    [t('Sedes y reportes consolidados','Locations and consolidated reports'),false,false,true]
-  ];
   return `${header(lang)}<main id="main">
     <section class="hero hero-video">
-      <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp" data-film="/academies.mp4" aria-hidden="true"></video>
+      <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp?v=2" data-film="/academies.mp4?v=2" aria-hidden="true"></video>
       <div class="wrap hero-grid">
       <div class="hero-copy"><p class="kicker"><span></span> ${t('Para academias independientes','For independent academies')}</p>
       <h1>${t('Sabe quién pagó','Know who paid')} <em>${t('y a quién recordarle.','and who needs a reminder.')}</em></h1>
@@ -164,16 +210,10 @@ export function landing(lang) {
         </ol></div>
     </div></section>
     <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div>
-      <div class="table-scroll plan-compare" tabindex="0" role="region" aria-label="${t('Comparación de planes','Plan comparison')}">
-        <table><thead><tr><th scope="col">${t('Qué incluye','What’s included')}</th>${Object.values(plans).map(plan=>`<th scope="col">${plan[lang]}</th>`).join('')}</tr></thead>
-        <tbody>${comparisons.map(([label,...values])=>`<tr><th scope="row">${label}</th>${values.map(value=>`<td>${typeof value==='boolean' ? value?t('Incluido','Included'):t('No incluido','Not included') : value}</td>`).join('')}</tr>`).join('')}</tbody></table>
-      </div><div class="section-action">${cta(lang)}</div></div></section>
+      <div class="section-action">${cta(lang)}</div></div></section>
     <section class="section wrap" id="academias"><div class="section-head"><h2>${t('Para quienes enseñan y entrenan','Built for teaching and coaching')}</h2><p>${t('Escenarios de ejemplo para academias de distintos tipos.','Illustrative scenarios for different kinds of academies.')}</p></div>
       <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card"><img src="/photos/${id}.webp" alt="${t(altEs,altEn)}" loading="lazy" decoding="async" width="260" height="260" data-motion="photo"><div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
-    <section class="wrap reviews" id="opiniones">
-      <div><h2>${t('Opiniones de academias','Academy feedback')}</h2><p>${t('Todavía no hay reseñas publicadas. Si probaste UP2DATE, cuéntanos qué te funcionó y qué te faltó.','There are no published reviews yet. If you tried UP2DATE, tell us what worked and what was missing.')}</p></div>
-      ${link(t('Compartir mi opinión','Share my feedback'),WA+'?text='+encodeURIComponent(t('Hola, quiero compartir mi experiencia con UP2DATE.','Hi, I’d like to share my feedback about UP2DATE.')),'outline',external)}
-    </section>
+    ${reviewCarousel(lang)}
     <section class="section alternate" id="preguntas"><div class="wrap faq"><div><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><p>${t('Habla con nosotros si tienes otra consulta.','Talk to us if you have another question.')}</p>${link(`${icon('message',19)} WhatsApp`,WA,'outline',external)}</div>
     <div>${faqs.map(([es,en,ansEs,ansEn]) => `<details data-motion="accordion"><summary>${t(es,en)}<span aria-hidden="true">+</span></summary><p>${t(ansEs,ansEn)}</p></details>`).join('')}</div></div></section>
     <section class="closing"><div class="wrap"><h2>${t('Empieza con tus próximas mensualidades','Start with your next monthly fees')}</h2>${cta(lang)}</div></section>
