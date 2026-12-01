@@ -37,6 +37,8 @@ jobs:
         run: |
           line=$(grep -m1 -E 'waiting for |AssertionError|Error:' "$RUNNER_TEMP/up2date-browser.log" | cut -c 1-125 || true)
           locator=$(grep -m1 'waiting for ' "$RUNNER_TEMP/up2date-browser.log" | cut -c 1-125 || true)
-          description="${locator:-${line:-Browser test failed}}"
+          location=$(grep -m1 -oE 'browser\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/up2date-browser.log" || true)
+          deltas=$(sed -n '/^+ /p; /^- /p' "$RUNNER_TEMP/up2date-browser.log" | head -2 | tr '\n' ' ' | cut -c 1-90 || true)
+          description=$(printf '%s %s' "$location" "${locator:-${deltas:-${line:-Browser test failed}}}" | cut -c 1-135)
           gh api --method POST "/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" --silent \
             -f state=failure -f context='UP2DATE browser diagnostics' -f description="$description"
