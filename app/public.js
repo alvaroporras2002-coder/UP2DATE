@@ -138,7 +138,7 @@ export function landing(lang) {
   ];
   return `${header(lang)}<main id="main">
     <section class="hero hero-video">
-      <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp" data-film="/academies.mp4" aria-hidden="true"></video>
+      <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp?v=2" data-film="/academies.mp4?v=2" aria-hidden="true"></video>
       <div class="wrap hero-grid">
       <div class="hero-copy"><p class="kicker"><span></span> ${t('Para academias independientes','For independent academies')}</p>
       <h1>${t('Sabe quién pagó','Know who paid')} <em>${t('y a quién recordarle.','and who needs a reminder.')}</em></h1>
