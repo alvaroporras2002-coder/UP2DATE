@@ -283,7 +283,16 @@ async function sampleWorkflow() {
   await submit(page,'import-preview');
   await visible(page.getByText('Duplicado',{exact:true}));
   await click(page,'confirm-import');
-  await visible(page.getByText('Estudiante Importado',{exact:true}));
+  try {
+    await page.locator('#student-results strong').filter({hasText:'Estudiante Importado'}).waitFor({state:'visible',timeout:8000});
+  } catch {
+    const reason=await page.evaluate(()=>{
+      const state=JSON.parse(sessionStorage.getItem('up2date.demo.v1'));
+      const account=state?.accounts[state.session];
+      return 'students='+account?.students.length+' dialog='+Boolean(document.querySelector('dialog[open]'))+' '+(document.querySelector('.dialog-toast:not(:empty), #toast:not(:empty)')?.textContent??'');
+    });
+    throw new Error('Import confirmation: '+reason);
+  }
   await menuLink(page,'/app/fees');
   const outstanding=page.locator('tr').filter({has:page.locator('[data-action="record-payment"]')}).first();
   await outstanding.locator('[data-action="manage-due"]').click();
