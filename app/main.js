@@ -353,6 +353,12 @@ async function selectPlan(key) {
 }
 
 const actions = {
+  'review-slide':direction=>{
+    const track=document.getElementById('review-track');
+    if (!track?.firstElementChild) return;
+    const distance=track.firstElementChild.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap);
+    track.scrollBy({left:Number(direction)*distance,behavior:reducedMotion.matches?'instant':'smooth'});
+  },
   'import-students':()=>{
     ui.importTable=null;
     startDialog(t('Importar alumnos','Import students'),importDialog(t));
