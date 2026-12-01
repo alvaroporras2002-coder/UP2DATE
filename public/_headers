@@ -1,0 +1,23 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+/app
+  X-Robots-Tag: noindex, follow
+/app/*
+  X-Robots-Tag: noindex, follow
+/register
+  X-Robots-Tag: noindex, follow
+/login
+  X-Robots-Tag: noindex, follow
+/plans
+  X-Robots-Tag: noindex, follow
+/checkout
+  X-Robots-Tag: noindex, follow
+/confirmed
+  X-Robots-Tag: noindex, follow
+/setup
+  X-Robots-Tag: noindex, follow
