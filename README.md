@@ -15,6 +15,15 @@ El asistente guarda cada paso al continuar. En el último paso puedes iniciar si
 
 Las cuotas registran importe, moneda, fecha y ámbito de emisión. La tarifa individual tiene prioridad sobre la habitual. Cambiar la cuota, moneda o vencimiento afecta las emisiones futuras. Un cambio de moneda mantiene los valores numéricos ya configurados para tarifas futuras. El panel muestra totales independientes para cada moneda cuando hay un historial mixto. En un plan inferior se conservan grupos, sedes, plantillas y asignaciones para cuando vuelvan a estar disponibles. Los alumnos previamente activos se conservan. El límite del nuevo plan impide altas o reactivaciones que lo excedan.
 
+## Operación en la demo
+
+- **Alumnos** importa la primera hoja de Excel (.xlsx) o CSV con una vista previa. Descarga la plantilla desde el importador. El nombre es obligatorio. Se detectan duplicados por nombre y teléfono normalizados, y se aplica el límite del plan.
+- **Recordatorios** muestra las cuotas pendientes, con filtros por atraso y mes. Puedes guardar notas y marcar manualmente un envío. El saldo pendiente se usa al generar el mensaje.
+- **Mensualidades** permite registrar abonos, aplicar descuentos y revertir el último pago. El CSV distingue el importe original, el descuento, el total cobrado y el saldo.
+- **Explorar una academia de ejemplo** abre un panel de muestra en otra pestaña. El estado de esa prueba queda separado del de la demo habitual.
+
+El alojamiento estático no incluye cuentas reales ni sincronización entre dispositivos. Antes de manejar datos reales, es necesario conectar la aplicación a un servicio de identidad y a una base de datos con permisos validados en el servidor para cada academia.
+
 ## Verificar
 
 ```sh

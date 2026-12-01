@@ -130,8 +130,15 @@ async function runScenario(viewport,english) {
   const page=await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+(english?'/en':'/'));
-  await headline(page,english?'Monthly fees, in order.':'Tus mensualidades, en orden.');
+  await headline(page,english?'Know who paid and who needs a reminder.':'Sabe quién pagó y a quién recordarle.');
   await focusVisible(page,viewport.width);
+  const film=page.locator('.hero-film');
+  assert.equal(await film.getAttribute('controls'),null);
+  assert.equal(await film.evaluate(video=>video.muted&&video.loop&&video.playsInline),true);
+  if (english) assert.equal(await film.getAttribute('src'),null);
+  else await page.waitForFunction(()=>document.querySelector('.hero-film')?.currentTime>0);
+  await visible(page.locator('#opiniones h2'));
+
   await click(page,english?'analytics-no':'analytics-yes');
   const cta=page.getByRole('link',{name:english?'Try UP2DATE':'Prueba UP2DATE',exact:true}).first();
   await cta.click();
@@ -263,9 +270,59 @@ async function analyticsAndCatalog() {
   console.log('Consent, sanitized analytics events, Google demo, catalog counts and audio opt-in passed');
 }
 
+async function sampleWorkflow() {
+  const context=await browser.newContext({ reducedMotion:'reduce' });
+  const landing=await context.newPage();
+  await landing.goto(origin+'/');
+  await click(landing,'analytics-no');
+  const [page]=await Promise.all([
+    context.waitForEvent('page'),
+    landing.getByRole('link',{name:'Explorar una academia de ejemplo'}).click()
+  ]);
+  await headline(page,'Resumen de cobros');
+  assert.equal(await landing.evaluate(()=>localStorage.getItem('up2date.demo.v1')),null);
+  await menuLink(page,'/app/students');
+  await click(page,'import-students');
+  await field(page,'import-preview','file').setInputFiles({
+    name:'alumnos.csv',mimeType:'text/csv',
+    buffer:Buffer.from('Nombre,Teléfono,Tarifa\nEstudiante Importado,+12025550112,9000\nEstudiante Importado,+12025550112,9000')
+  });
+  await submit(page,'import-preview');
+  await visible(page.getByText('Duplicado',{exact:true}));
+  await click(page,'confirm-import');
+  try {
+    await page.locator('#student-results strong').filter({hasText:'Estudiante Importado'}).waitFor({state:'visible',timeout:8000});
+  } catch {
+    const reason=await page.evaluate(()=>{
+      const state=JSON.parse(sessionStorage.getItem('up2date.demo.v1'));
+      const account=state?.accounts[state.session];
+      return 'students='+account?.students.length+' dialog='+Boolean(document.querySelector('dialog[open]'))+' '+(document.querySelector('.dialog-toast:not(:empty), #toast:not(:empty)')?.textContent??'');
+    });
+    throw new Error('Import confirmation: '+reason);
+  }
+  await menuLink(page,'/app/fees');
+  const outstanding=page.locator('tr').filter({has:page.locator('[data-action="record-payment"]')}).first();
+  await outstanding.locator('[data-action="manage-due"]').click();
+  await field(page,'partial','amount').fill('5000');
+  await submit(page,'partial');
+  await visible(page.getByText(/Saldo.*10/));
+  await menuLink(page,'/app/reminders');
+  await page.locator('[data-change="allMonths"]').check();
+  await page.locator('[data-change="aging"]').selectOption('1');
+  await page.locator('[data-change="aging"]').selectOption('');
+  await click(page,'open-reminder');
+  await field(page,'follow-up','note').fill('Pagará el viernes');
+  await field(page,'follow-up','sent').check();
+  await submit(page,'follow-up');
+  await visible(page.getByText(/Último envío registrado/));
+  await context.close();
+  console.log('Example academy, import, partial payment, aging filter and follow-up passed');
+}
+
 try {
   browser=await chromium.launch({ executablePath,headless:true,args:['--no-sandbox'] });
   await runScenario({width:1440,height:900},false);
   await runScenario({width:390,height:844},true);
   await analyticsAndCatalog();
+  await sampleWorkflow();
 } finally { await browser?.close(); server.close(); }

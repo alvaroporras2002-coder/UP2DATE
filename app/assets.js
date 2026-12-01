@@ -14,28 +14,29 @@ const families = [
   ['plan','Tarjeta de plan','Plan card','y',-1]
 ];
 const gestures = [
-  ['rise','Entrada','Entrance',[1,.28,0],[.65,.97,1]],
-  ['return','Ida y vuelta','Out and back',[0,1,-.30,0],[1,.88,1,1]],
-  ['spring','Rebote','Bounce',[1,-.42,.20,-.06,0],[.8,1,1,1,1]],
-  ['pulse','Pulso doble','Double pulse',[0,.7,0,1,0],[1,.78,1,.9,1]],
-  ['arc','Arco','Arc',[1,.78,.36,0],[.74,.92,1,1]]
+  ['rise','Entrada suave','Soft entrance',[1,.45,0],[.84,.97,1]],
+  ['return','Transición breve','Brief transition',[.6,.3,0],[.9,.98,1]],
+  ['spring','Desplazamiento suave','Soft slide',[1,.65,.25,0],[.92,.97,.99,1]],
+  ['pulse','Cambio de opacidad','Opacity change',[.2,.08,0],[.8,.93,1]],
+  ['arc','Desplazamiento ligero','Light slide',[1,.8,.35,0],[.89,.94,.98,1]]
 ];
 const intensities = [
-  ['subtle','Leve','Subtle',5,190],['quick','Veloz','Quick',10,250],
-  ['clear','Marcada','Pronounced',19,365],['slow','Pausada','Slow',30,500]
+  ['subtle','Leve','Subtle',2,180],['quick','Breve','Brief',3,220],
+  ['clear','Suave','Soft',4,270],['slow','Pausada','Slow',5,320]
 ];
 export const motionCatalog = families.flatMap(([family,es,en,axis,direction], familyIndex) =>
-  gestures.flatMap(([gesture,ges,gen,points,opacity], gestureIndex) =>
+  gestures.flatMap(([gesture,ges,gen,points,opacity]) =>
     intensities.map(([strength,ses,sen,distance,duration]) => ({
       id: `motion-${family}-${gesture}-${strength}`, type: 'animation', file: 'app/assets.js',
       family, es: `${es} · ${ges} · ${ses}`, en: `${en} · ${gen} · ${sen}`,
-      duration: duration + (familyIndex % 5) * 12,
+      duration: duration + familyIndex * 1.4,
       frames: points.map((point,index) => {
         const travel = point * direction * distance;
-        const cross = Math.sin(Math.PI * index / (points.length - 1)) *
-          (gesture === 'arc' ? distance * .52 : 1.4 + familyIndex * .32);
-        const turn = point * ((familyIndex % 8) - 3.5) * (distance / 18);
-        return { opacity: opacity[index], transform: `translate(${axis === 'x' ? travel : cross}px, ${axis === 'y' ? travel : cross}px) rotate(${turn}deg) scale(${axis === 'scale' ? 1 + travel / 115 : 1})` };
+        return {
+          opacity: opacity[index],
+          transform: `translate(${axis === 'x' ? travel : 0}px, ${axis === 'y' ? travel : 0}px)
+            scale(${axis === 'scale' ? 1 + travel / 1000 : 1})`
+        };
       })
     }))));
 const motionById = new Map(motionCatalog.map(item => [item.id,item]));
@@ -54,7 +55,7 @@ export function animate(element, key) {
   const entry = options?.[cursors[key]] ?? motionById.get(key);
   if (!entry) return;
   running.get(element)?.cancel();
-  running.set(element, element.animate(entry.frames, { duration: entry.duration, easing: 'cubic-bezier(.2,.75,.3,1)' }));
+  running.set(element, element.animate(entry.frames, { duration: entry.duration, easing: 'cubic-bezier(.25,.55,.35,1)' }));
 }
 
 const instruments = [

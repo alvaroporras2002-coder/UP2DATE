@@ -161,3 +161,38 @@ test('analytics loads after permission, emits allowlisted events, and disables o
   assert.equal(scope['ga-disable-G-SAMPLE123'],true);
   assert.equal(notices.length,1);
 });
+
+test('imports only valid unique students within plan capacity',async()=>{
+  const { csvRows,planImport,commitImport }=await import('../app/import.js');
+  const {account}=sample('inicio');
+  for (let i=0;i<48;i++) saveStudent(account,{ name:'Existing '+i,active:true });
+  const rows=csvRows('Nombre;Teléfono;Tarifa\r\n"Sol; Norte";+12025550101;12000\r\n"Sol; Norte";+12025550101;12000\r\nRío;bad;\r\nMar;;\r\nLuz;;');
+  assert.deepEqual(planImport(account,rows).map(row=>row.status),['ready','duplicate','invalid','ready','limit']);
+  assert.equal(account.students.length,48);
+  assert.equal(commitImport(account,rows),2);
+  assert.equal(commitImport(account,rows),0);
+});
+
+test('partial payments, discounts and follow-ups preserve the original fee',async()=>{
+  const { recordPartial, discountDue, dueBalance, duePaid, daysLate, logFollowUp }=await import('../app/model.js');
+  const {account}=sample();
+  account.profile.fee=100;
+  saveStudent(account,{ name:'Demo',active:true });
+  issueDues(account,'2026-11');
+  const row=account.dues[0];
+  recordPartial(account,row.id,40);
+  discountDue(account,row.id,10);
+  assert.equal(dueBalance(row),50);
+  assert.equal(duePaid(row),40);
+  assert.equal(row.amount,100);
+  assert.equal(daysLate(row,'2026-11-30'),20);
+  assert.equal(breakdown(account.dues,'CRC','2026-11-30').CRC.overdue,50);
+  assert.throws(()=>recordPartial(account,row.id,51),{message:'payment'});
+  logFollowUp(account,row.id,{sent:true,note:'Pagará el viernes'});
+  assert.equal(row.followUps[0].sent,true);
+  payDue(account,row.id,true);
+  assert.equal(dueBalance(row),0);
+  payDue(account,row.id,false);
+  assert.equal(dueBalance(row),50);
+  assert.equal(row.paidAt,null);
+});
