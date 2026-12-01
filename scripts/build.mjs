@@ -1,8 +1,9 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
-import { catalogPage, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from '../app/public.js';
+import { home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from '../app/public.js';
 import { escape, prefixLinks } from '../app/ui.js';
+import { selectGallery } from '../app/gallery.js';
 
 function siteOrigin(raw) {
   if (!raw) return '';
@@ -69,26 +70,37 @@ const directory = resolve('dist');
 await rm(directory,{ recursive:true,force:true });
 await mkdir(directory,{ recursive:true });
 await Promise.all([cp('public',directory,{ recursive:true }),cp('app',directory+'/app',{ recursive:true })]);
+const photos=JSON.parse(await readFile('public/photos.json','utf8'));
+const gallery=selectGallery(photos);
+await writeFile(directory+'/app/gallery-data.js','export default '+json(gallery)+';\n');
 await Promise.all([...publicRoutes,...privateRoutes,'/404'].map(async path=>{
   const lang=languages(path);
   const slug=basename(path);
-  const body=path==='/'||path==='/en'?landing(lang):slug==='catalog'?catalogPage(lang):
+  const body=path==='/'||path==='/en'?landing(lang,gallery):
     ['legal','privacy'].includes(slug)?legalPage(lang,slug):path==='/404'?notFound(lang):'';
   const target=directory+'/'+htmlPath(path);
   await mkdir(resolve(target,'..'),{ recursive:true });
   await writeFile(target,prefixLinks(document(path,lang,body),config.basePath));
 }));
+for (const path of ['/catalog','/en/catalog']) {
+  const lang=languages(path);
+  const target=escape(config.basePath+home(lang)+'#galeria');
+  const file=directory+'/'+htmlPath(path);
+  await mkdir(resolve(file,'..'),{recursive:true});
+  await writeFile(file,`<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>UP2DATE</title>
+<meta name="robots" content="noindex,follow"><meta http-equiv="refresh" content="0; url=${target}">
+<a href="${target}">${lang==='en'?'Go to the academy gallery':'Ir a la galería de academias'}</a></html>`);
+}
 const indexable=publicRoutes.filter(path=>pageInfo(path,languages(path)).index);
 await writeFile(directory+'/sitemap.xml',
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
   (config.siteUrl ? indexable.map(path=>`  <url><loc>${escape(config.siteUrl+path)}</loc></url>`).join('\n')+'\n' : '')+
   '</urlset>\n');
 await writeFile(directory+'/robots.txt',config.siteUrl ? `User-agent: *\nAllow: /\nSitemap: ${config.siteUrl}/sitemap.xml\n` : 'User-agent: *\nAllow: /\n');
-const photos=JSON.parse(await readFile('public/photos.json','utf8'));
 const inventory=[
   ...motionCatalog.map(({ id,type,file,family,es,en })=>({ id,type,file,section:family,es,en })),
   ...soundCatalog.map(({ id,type,file,family,es,en })=>({ id,type,file,section:'catalog/sounds/'+family,es,en })),
   ...photos
 ];
 await writeFile(directory+'/inventory.json',JSON.stringify(inventory,null,2)+'\n');
-console.log(`Built ${publicRoutes.length+privateRoutes.length+1} pages and ${inventory.length} catalog entries in dist/`);
+console.log(`Built ${publicRoutes.length+privateRoutes.length+1} pages and ${inventory.length} inventory entries in dist/`);

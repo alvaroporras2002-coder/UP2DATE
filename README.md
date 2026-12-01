@@ -37,15 +37,15 @@ npm run test:e2e
 
 ### Inventario creativo
 
-Con el servidor local, abre [Catálogo creativo](http://localhost:4173/catalog) o [Creative catalog](http://localhost:4173/en/catalog). Descarga el [inventario JSON](http://localhost:4173/inventory.json) generado en la compilación. Contiene ID, tipo, archivo, sección y descripción de cada elemento.
+La [galería de academias](http://localhost:4173/#galeria) muestra 100 fotos directamente en la portada, organizadas en diez grupos. Para consultar los recursos del proyecto, descarga el [inventario JSON](http://localhost:4173/inventory.json) generado en la compilación. Contiene ID, tipo, archivo, sección y descripción de cada elemento.
 
 | Tipo | Inventario | Integración |
 | --- | --- | --- |
-| Animaciones | 500 | 25 familias con cinco trayectorias y cuatro intensidades. Las familias están conectadas a pantallas e interacciones y cada variante se puede reproducir en el catálogo. Se respeta la reducción de movimiento. |
-| Sonidos | 100 | Síntesis Web Audio con combinaciones distintas de notas, timbre o cadencia. Los sonidos se pueden probar en el catálogo y algunas confirmaciones de la demo usan una selección. Hay control persistente y el sonido arranca desactivado. |
-| Fotografías | 200 | Escenas de referencia generadas con OpenAI en hojas de contacto de 20 tomas. Cada recorte es una escena independiente. Hay miniaturas WebP locales, descripciones bilingües y procedencia en `public/photos.json`. La portada usa tres. |
+| Animaciones | 500 | 25 familias con cinco transiciones y cuatro intensidades. Las familias están conectadas a pantallas e interacciones. Se respeta la reducción de movimiento. |
+| Sonidos | 100 | Síntesis Web Audio con combinaciones distintas de notas, timbre o cadencia. Algunas confirmaciones de la demo usan una selección de estos sonidos. Hay control persistente y el sonido arranca desactivado. |
+| Fotografías | 200 | Escenas de referencia generadas con OpenAI. Hay miniaturas WebP locales, descripciones bilingües y procedencia en `public/photos.json`. La galería de la portada muestra 100 escenas, junto a cuatro fotografías destacadas en otras secciones. |
 
-Las fotografías representan escenarios ficticios. El uso de las imágenes se rige por las condiciones de contenido de los [términos de OpenAI](https://openai.com/policies/terms-of-use/). La atribución y el enlace de procedencia también aparecen en los metadatos del catálogo.
+Las fotografías representan escenarios ficticios. El uso de las imágenes se rige por las condiciones de contenido de los [términos de OpenAI](https://openai.com/policies/terms-of-use/). La atribución y el enlace de procedencia también aparecen en los metadatos del inventario.
 
 ## GitHub Pages
 

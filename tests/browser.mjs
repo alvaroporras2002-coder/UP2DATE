@@ -147,6 +147,15 @@ async function runScenario(viewport,english) {
     await photo.evaluate(image=>image.decode());
     assert.match(await photo.evaluate(image=>image.currentSrc),/landing\/[a-z]+-(400|800|1200)\.webp$/);
   }
+  const gallery=page.locator('#galeria .gallery-grid img');
+  assert.equal(await gallery.count(),100);
+  assert.equal(await gallery.evaluateAll(items=>new Set(items.map(item=>item.src)).size),100);
+  assert.equal(await page.locator('nav a[href$="/catalog"]').count(),0);
+  for (const photo of [gallery.first(),gallery.last()]) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(image=>image.decode());
+    assert.ok(await photo.evaluate(image=>image.naturalWidth>0));
+  }
   const reviewTrack=page.locator('#review-track');
   assert.equal(await reviewTrack.locator('.review-logo').count(),5);
   if (english) {
@@ -220,7 +229,7 @@ async function runScenario(viewport,english) {
   console.log(`${english?'Mobile 390 px, English/CAD':'Desktop 1440 px, Spanish/CRC'}: checkout, setup, student, fee, payment, reminder and direct routes passed`);
 }
 
-async function analyticsAndCatalog() {
+async function analyticsAndOnboarding() {
   const context=await browser.newContext({ reducedMotion:'no-preference' });
   await context.addInitScript(()=>{
     window.metrics=[];
@@ -254,38 +263,21 @@ async function analyticsAndCatalog() {
   await headline(page,'Tu academia');
   await setup(page,{grouped:true,samples:true});
   await menuLink(page,'/app/settings');
+  assert.equal(await button(page,'toggle-sound').getAttribute('aria-pressed'),'false');
+  await click(page,'toggle-sound');
+  assert.equal(await button(page,'toggle-sound').getAttribute('aria-pressed'),'true');
+  await click(page,'toggle-sound');
+  await page.reload();
+  await visible(button(page,'toggle-sound'));
+  assert.equal(await button(page,'toggle-sound').getAttribute('aria-pressed'),'false');
   await click(page,'reset-setup');
   await page.locator('input[name=erase-examples]').check();
   await click(page,'confirm-reset-setup');
   await headline(page,'Tu academia');
   assert.equal((await saved(page)).dues.length,0);
   assert.equal((await saved(page)).students.length,0);
-  await page.goto(origin+'/catalog');
-  await visible(page.locator('.photo-catalog figure').first());
-  assert.equal(await page.locator('.photo-catalog figure').count(),200);
-  assert.equal(await page.locator('.photo-catalog img').evaluateAll(items=>new Set(items.map(item=>item.src)).size),200);
-  await page.locator('[data-action=catalog-tab][data-key=motions]').click();
-  assert.equal(await page.locator('[data-action=play-motion]').count(),500);
-  await page.locator('[data-action=play-motion]').first().click();
-  assert.ok(await page.locator('.motion-sample').first().evaluate(element=>element.getAnimations().length));
-  await page.locator('[data-action=catalog-tab][data-key=sounds]').click();
-  assert.equal(await page.locator('[data-action=play-sound]').count(),100);
-  assert.equal(await button(page,'toggle-sound').getAttribute('aria-pressed'),'false');
-  await click(page,'play-sound');
-  await visible(page.getByText('Activa el sonido para escuchar la muestra.'));
-  await click(page,'toggle-sound');
-  await page.evaluate(()=>{
-    const original=AudioContext.prototype.createOscillator;
-    window.cues=0;
-    AudioContext.prototype.createOscillator=function(){ window.cues++; return original.call(this); };
-  });
-  await click(page,'play-sound');
-  await page.waitForFunction(()=>window.cues>0);
-  await click(page,'toggle-sound');
-  await page.reload();
-  assert.equal(await button(page,'toggle-sound').getAttribute('aria-pressed'),'false');
   await context.close();
-  console.log('Consent, sanitized analytics events, Google demo, catalog counts and audio opt-in passed');
+  console.log('Consent, sanitized analytics events, Google demo and audio settings passed');
 }
 
 async function sampleWorkflow() {
@@ -341,6 +333,6 @@ try {
   browser=await chromium.launch({ executablePath,headless:true,args:['--no-sandbox'] });
   await runScenario({width:1440,height:900},false);
   await runScenario({width:390,height:844},true);
-  await analyticsAndCatalog();
+  await analyticsAndOnboarding();
   await sampleWorkflow();
 } finally { await browser?.close(); server.close(); }
