@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 jobs:
   web:
@@ -24,4 +25,18 @@ jobs:
           chrome_path="$(command -v google-chrome)"
           "$chrome_path" --version
           printf 'UP2DATE_CHROMIUM=%s\n' "$chrome_path" >> "$GITHUB_ENV"
-      - run: npm run test:e2e
+      - name: Run browser tests
+        id: browser
+        shell: bash
+        run: npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/browser.log"
+      - name: Report failing test
+        if: failure() && steps.browser.outcome == 'failure' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          result="$(grep -m1 -oE 'browser\.mjs:[0-9]+:[0-9]+' "$RUNNER_TEMP/browser.log" || true)"
+          locator="$(grep -m1 -E 'waiting for |Error:|AssertionError' "$RUNNER_TEMP/browser.log" || true)"
+          wait="$(grep -m1 'waiting for ' "$RUNNER_TEMP/browser.log" || true)"
+          description="$(printf '%s %s' "$result" "${wait:-$locator}" | cut -c 1-135)"
+          gh api --method POST "/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" --silent -f state=failure -f context='UP2DATE test diagnostic' -f description="$description"
