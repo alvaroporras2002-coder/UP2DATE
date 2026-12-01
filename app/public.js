@@ -183,7 +183,7 @@ function reviewCarousel(lang) {
         <blockquote><p>${quote}</p></blockquote>
         <div class="review-author">
           <span class="review-logo review-logo-${index+1}" aria-hidden="true">${logo}</span>
-          <div><strong lang="${language}">${name}</strong><small>${t('Empresa ficticia','Fictional company')}</small></div>
+          <div><strong lang="${language}">${name}</strong></div>
         </div>
       </li>`).join('')}
     </ul>
