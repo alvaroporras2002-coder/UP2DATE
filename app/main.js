@@ -5,10 +5,11 @@ import { STORE, LANG, CONSENT, AUDIO, accountOf, activate, addDivision, clean, c
   setBilling, setIdentity, signIn, viewsFor } from './model.js';
 import { animate, playSound, stopSound } from './assets.js';
 import { configureAnalytics, track } from './analytics.js';
-import { home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
+import { featurePage, home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
 import { accessPage, dashboard, historyDialog, importDialog, moneyDialog, previewDialog, reminderDialog, setupPage, studentDialog, titleFor } from './screens.js';
 import { btn, escape as e, icon, prefixLinks, textFor } from './ui.js';
-import gallery from './gallery-data.js';
+import photoData from './feature-photo-data.js';
+import { featureForPath } from './features.js';
 
 const root = document.getElementById('root');
 const floating = document.getElementById('floating');
@@ -85,7 +86,9 @@ function render(first = false) {
       : accessPage(route,lang,account,ui);
   } else if (!first || !root.querySelector('main') || document.documentElement.lang !== lang) {
     const slug = route.split('/').at(-1);
-    if (route === '/' || route === '/en') root.innerHTML = landing(lang,gallery);
+    const feature=featureForPath(route);
+    if (route === '/' || route === '/en') root.innerHTML = landing(lang,photoData);
+    else if (feature) root.innerHTML = featurePage(lang,feature,photoData);
     else if (isPublic && ['privacy','legal'].includes(slug)) root.innerHTML = legalPage(lang,slug);
     else root.innerHTML = notFound(lang);
   }

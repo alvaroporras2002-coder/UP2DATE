@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
-import { landing } from '../app/public.js';
-import { selectGallery } from '../app/gallery.js';
+import { featurePage, landing, pageInfo } from '../app/public.js';
+import { features } from '../app/features.js';
+import { selectFeaturePhotos } from '../app/gallery.js';
 import { prefixLinks } from '../app/ui.js';
 
 test('500 connected animation variants have different keyframes or timing',async()=>{
@@ -38,7 +39,7 @@ test('200 local WebP photographs have unique bytes, descriptions and source meta
 });
 
 test('landing photos offer three local resolutions on the GitHub Pages path',async()=>{
-  const gallery=selectGallery(JSON.parse(await readFile('public/photos.json','utf8')));
+  const gallery=selectFeaturePhotos(JSON.parse(await readFile('public/photos.json','utf8')));
   for (const lang of ['es','en']) {
     const html=prefixLinks(landing(lang,gallery),'/UP2DATE');
     assert.equal(prefixLinks(html,'/UP2DATE'),html);
@@ -57,17 +58,26 @@ test('landing photos offer three local resolutions on the GitHub Pages path',asy
   }
 });
 
-test('both landing pages show exactly 100 different gallery photos inline',async()=>{
-  const gallery=selectGallery(JSON.parse(await readFile('public/photos.json','utf8')));
-  assert.equal(gallery.length,10);
-  assert.ok(gallery.every(group=>group.photos.length===10));
+test('100 distinct photos illustrate the home and feature pages in both languages',async()=>{
+  const photoData=selectFeaturePhotos(JSON.parse(await readFile('public/photos.json','utf8')));
   for (const lang of ['es','en']) {
-    const html=prefixLinks(landing(lang,gallery),'/UP2DATE');
-    const galleryHtml=html.split('id="galeria"')[1].split('</section>')[0];
-    const photos=[...galleryHtml.matchAll(/<img src="([^"]+)" alt="([^"]+)"/g)];
-    assert.equal(photos.length,100);
-    assert.equal(new Set(photos.map(match=>match[1])).size,100);
-    assert.ok(photos.every(match=>match[1].startsWith('/UP2DATE/photos/')));
-    assert.doesNotMatch(html,/href="[^"]*\/catalog"/);
+    const illustrations=html=>[...prefixLinks(html,'/UP2DATE').matchAll(/<img src="([^"]+)" alt="[^"]+"[^>]* data-feature-photo>/g)].map(match=>match[1]);
+    const homeHtml=landing(lang,photoData);
+    const homePhotos=illustrations(homeHtml);
+    assert.equal(homePhotos.length,10);
+    assert.doesNotMatch(homeHtml,/academy-gallery|gallery-grid/);
+    const otherPhotos=features.flatMap(feature=>{
+      const html=featurePage(lang,feature,photoData);
+      assert.ok(homeHtml.includes('href="'+feature.paths[lang]+'"'));
+      assert.equal(pageInfo(feature.paths[lang],lang).index,true);
+      const photos=illustrations(html);
+      assert.equal(photos.length,18);
+      assert.equal([...html.matchAll(/class="feature-section section"|class="section feature-section"/g)].length,3);
+      return photos;
+    });
+    const all=[...homePhotos,...otherPhotos];
+    assert.equal(all.length,100);
+    assert.equal(new Set(all).size,100);
+    assert.ok(all.every(path=>path.startsWith('/UP2DATE/photos/')));
   }
 });

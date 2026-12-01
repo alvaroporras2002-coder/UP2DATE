@@ -1,7 +1,8 @@
 import { plans } from './model.js';
+import { featureForPath, featurePaths, features } from './features.js';
 import { brand, btn, escape, icon, link, textFor, WA } from './ui.js';
 
-export const publicRoutes = ['/', '/en', '/privacy', '/en/privacy', '/legal', '/en/legal'];
+export const publicRoutes = ['/', '/en', '/privacy', '/en/privacy', '/legal', '/en/legal', ...featurePaths];
 export const privateRoutes = ['/register','/login','/plans','/checkout','/confirmed','/setup','/app',
   '/app/collections','/app/students','/app/groups','/app/sites','/app/fees','/app/reminders','/app/settings','/app/plan'];
 
@@ -20,6 +21,8 @@ const publicCopy = {
 export function pageInfo(path, lang) {
   const t = textFor(lang);
   const slug = path.split('/').filter(x => x && x !== 'en').at(-1);
+  const feature=featureForPath(path);
+  if (feature) return {title:t(...feature.title),description:t(...feature.intro),index:true};
   if (path === '/' || path === '/en') return { title: t(...marketing.title), description: t(...marketing.description), index: true };
   if (publicCopy[slug]) {
     const [es,en,descEs,descEn] = publicCopy[slug];
@@ -44,14 +47,14 @@ export function header(lang, path = home(lang)) {
   const t = textFor(lang);
   const alt = lang === 'en' ? 'es' : 'en';
   const slug = path.replace(/^\/en(?=\/|$)/,'').slice(1);
-  const languageHref = Object.hasOwn(publicCopy,slug) ? publicPath(alt,slug) : home(alt);
+  const languageHref = featureForPath(path)?.paths[alt] ?? (Object.hasOwn(publicCopy,slug) ? publicPath(alt,slug) : home(alt));
   const language = `<a class="language" data-public-language="${alt}" href="${languageHref}" lang="${alt}">${icon('globe',17)} ${alt.toUpperCase()}</a>`;
   return `<header class="site-header"><div class="wrap nav-main">
     ${brand(home(lang))}
     <nav class="public-nav" aria-label="${t('Navegación principal','Main navigation')}">
       <a href="${home(lang)}#producto">${t('Producto','Product')}</a>
       <a href="${home(lang)}#planes">${t('Planes','Pricing')}</a>
-      <a href="${home(lang)}#galeria">${t('Academias','Academies')}</a>
+      <a href="${home(lang)}#academias">${t('Academias','Academies')}</a>
       <a href="${home(lang)}#preguntas">FAQ</a>
     </nav>
     <div class="nav-actions">${language}
@@ -67,7 +70,7 @@ export function footer(lang) {
     <nav aria-label="${t('Recursos y legal','Resources and legal')}">
       <a href="${publicPath(lang,'privacy')}">${t('Privacidad','Privacy')}</a>
       <a href="${publicPath(lang,'legal')}">${t('Aviso legal','Legal notice')}</a>
-      <a href="${home(lang)}#galeria">${t('Galería de academias','Academy gallery')}</a>
+      <a href="${home(lang)}#producto">${t('Funciones','Features')}</a>
       ${btn(t('Preferencias de cookies','Cookie preferences'),'cookies','text-button')}
     </nav></div></footer>`;
 }
@@ -188,29 +191,56 @@ function reviewCarousel(lang) {
   </section>`;
 }
 
-function landingGallery(lang, groups) {
-  const t=textFor(lang);
-  return `<section id="galeria" class="section academy-gallery" aria-labelledby="academy-gallery-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="academy-gallery-title">${t('Hay muchas formas de enseñar','There are many ways to teach')}</h2>
-        <p>${t('Explora escenas ilustrativas de las academias y centros de formación que pueden organizar sus mensualidades con UP2DATE.','Explore illustrative scenes from academies and learning centers that can organize their monthly fees with UP2DATE.')}</p>
-      </div>
-      ${groups.map(group=>`<div class="gallery-group">
-        <h3>${escape(group[lang])}</h3>
-        <ul class="gallery-grid">${group.photos.map(photo=>`<li><img src="/${escape(photo.file)}" alt="${escape(photo[lang])}" width="260" height="260" loading="lazy" decoding="async"></li>`).join('')}</ul>
-      </div>`).join('')}
-    </div>
-  </section>`;
+function featurePhotos(lang, photos) {
+  return `<div class="feature-photos">${photos.map(photo=>
+    `<img src="/${escape(photo.file)}" alt="${escape(photo[lang])}" width="260" height="260" loading="lazy" decoding="async" data-feature-photo>`).join('')}</div>`;
 }
 
-export function landing(lang, gallery) {
+function featureTeasers(lang, selection, photoData) {
+  const t=textFor(lang);
+  return `<div class="feature-teasers">${selection.map(feature=>{
+    const photos=feature.photos.map(key=>photoData[key][0]);
+    return `<article class="feature-teaser">
+      ${featurePhotos(lang,photos)}
+      <div class="feature-text">
+        <h3><a href="${feature.paths[lang]}">${t(...feature.name)} ${icon('arrow',18)}</a></h3>
+        <p>${t(...feature.intro)}</p>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+export function featurePage(lang, feature, photoData) {
+  const t=textFor(lang);
+  return `${header(lang,feature.paths[lang])}<main id="main">
+    <section class="feature-hero"><div class="wrap">
+      <a href="${home(lang)}#producto">${t('Todas las funciones','All features')}</a>
+      <p class="kicker">${t(...feature.plan)}</p>
+      <h1>${t(...feature.title)}</h1>
+      <p>${t(...feature.intro)}</p>
+      <div class="actions">${cta(lang)}${link(t('Ver planes','View plans'),home(lang)+'#planes','outline')}</div>
+    </div></section>
+    ${feature.sections.map((section,sectionIndex)=>`<section class="section feature-section"><div class="wrap">
+      <div class="section-head"><h2>${t(...section.title)}</h2></div>
+      <div class="three">${section.cards.map(([es,en,esBody,enBody],cardIndex)=>{
+        const photos=feature.photos.map(key=>photoData[key][1+sectionIndex*3+cardIndex]);
+        return `<article class="feature-teaser">
+          ${featurePhotos(lang,photos)}
+          <div class="feature-text"><h3>${t(es,en)}</h3><p>${t(esBody,enBody)}</p></div>
+        </article>`;
+      }).join('')}</div>
+    </div></section>`).join('')}
+    <section class="section wrap">
+      <h2>${t('También puedes explorar','More features to explore')}</h2>
+      <nav class="actions feature-related" aria-label="${t('Otras funciones','Other features')}">
+        ${features.filter(item=>item.key!==feature.key).map(item=>link(t(...item.name),item.paths[lang],'outline')).join('')}
+      </nav>
+    </section>
+  </main>${footer(lang)}`;
+}
+
+export function landing(lang, photoData) {
   const t = textFor(lang);
-  const features = [
-    ['wallet','Ve quién pagó','See who paid','Filtra el mes y revisa los importes cobrados, pendientes y vencidos.','Choose a month and review collected, pending and overdue fees.'],
-    ['people','Lleva un historial por alumno','Keep a history for each student','Registra el pago de una familia y encuentra su historial cuando lo necesites.','Record a family’s payment and find their history whenever you need it.'],
-    ['message','Prepara recordatorios en segundos','Prepare reminders in seconds','Abre en WhatsApp un mensaje con el importe y tus instrucciones de pago.','Open a WhatsApp message with the amount and your payment instructions.']
-  ];
   return `${header(lang)}<main id="main">
     <section class="hero hero-video">
       <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp?v=2" data-film="/academies.mp4?v=2" aria-hidden="true"></video>
@@ -223,7 +253,7 @@ export function landing(lang, gallery) {
       ${dashboardPreview(lang)}
     </div></section>
     <section class="section wrap" id="producto"><div class="section-head"><h2>${t('Todo el mes, a la vista','See your whole month')}</h2><p>${t('De la primera cuota al último recordatorio, en un solo lugar.','From the first fee to the last reminder, in one place.')}</p></div>
-      <div class="three">${features.map(([i,es,en,des,den]) => `<article class="feature" data-motion="metric"><span class="icon-box">${icon(i)}</span><h3>${t(es,en)}</h3><p>${t(des,den)}</p></article>`).join('')}</div>
+      ${featureTeasers(lang,features.slice(0,3),photoData)}
       <div class="flow" aria-label="${t('Flujo de cobro','Collection workflow')}">
         <div>${icon('people')} <span>${t('Agrega a tus alumnos','Add your students')}</span></div>${icon('arrow',20)}
         <div>${icon('wallet')} <span>${t('Emite sus cuotas','Issue monthly fees')}</span></div>${icon('arrow',20)}
@@ -240,10 +270,13 @@ export function landing(lang, gallery) {
     </div></section>
     <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div>
       <div class="section-action">${cta(lang)}</div></div></section>
+    <section class="section wrap"><div class="section-head">
+      <h2>${t('Organiza una academia que crece','Organize a growing academy')}</h2>
+      <p>${t('Separa tus clases por grupo y tus cobros por sede según tu plan.','Separate classes by group and collections by location according to your plan.')}</p>
+    </div>${featureTeasers(lang,features.slice(3),photoData)}</section>
     <section class="section wrap" id="academias"><div class="section-head"><h2>${t('Para quienes enseñan y entrenan','Built for teaching and coaching')}</h2><p>${t('Escenarios de ejemplo para academias de distintos tipos.','Illustrative scenarios for different kinds of academies.')}</p></div>
       <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card">${landingPhoto(id,t(altEs,altEn))}<div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
     ${reviewCarousel(lang)}
-    ${landingGallery(lang,gallery)}
     <section class="section alternate" id="preguntas"><div class="wrap faq"><div><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><p>${t('Habla con nosotros si tienes otra consulta.','Talk to us if you have another question.')}</p>${link(`${icon('message',19)} WhatsApp`,WA,'outline',external)}</div>
     <div>${faqs.map(([es,en,ansEs,ansEn]) => `<details data-motion="accordion"><summary>${t(es,en)}<span aria-hidden="true">+</span></summary><p>${t(ansEs,ansEn)}</p></details>`).join('')}</div></div></section>
     <section class="closing"><div class="wrap"><h2>${t('Empieza con tus próximas mensualidades','Start with your next monthly fees')}</h2>${cta(lang)}</div></section>

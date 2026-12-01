@@ -147,11 +147,9 @@ async function runScenario(viewport,english) {
     await photo.evaluate(image=>image.decode());
     assert.match(await photo.evaluate(image=>image.currentSrc),/landing\/[a-z]+-(400|800|1200)\.webp$/);
   }
-  const gallery=page.locator('#galeria .gallery-grid img');
-  assert.equal(await gallery.count(),100);
-  assert.equal(await gallery.evaluateAll(items=>new Set(items.map(item=>item.src)).size),100);
-  assert.equal(await page.locator('nav a[href$="/catalog"]').count(),0);
-  for (const photo of [gallery.first(),gallery.last()]) {
+  const featurePhotos=page.locator('img[data-feature-photo]');
+  assert.equal(await featurePhotos.count(),10);
+  for (const photo of [featurePhotos.first(),featurePhotos.last()]) {
     await photo.scrollIntoViewIfNeeded();
     await photo.evaluate(image=>image.decode());
     assert.ok(await photo.evaluate(image=>image.naturalWidth>0));
@@ -329,10 +327,30 @@ async function sampleWorkflow() {
   console.log('Example academy, import, partial payment, aging filter and follow-up passed');
 }
 
+async function browseFeatures() {
+  const context=await browser.newContext({ viewport:{width:390,height:844},reducedMotion:'reduce',hasTouch:true,isMobile:true });
+  const page=await context.newPage();
+  await page.goto(origin+'/');
+  await click(page,'analytics-no');
+  await page.locator('#producto').getByRole('link',{name:'Alumnos'}).click();
+  await headline(page,'Organiza tu directorio de alumnos');
+  assert.equal(await page.locator('.feature-section article').count(),9);
+  assert.equal(await page.locator('img[data-feature-photo]').count(),18);
+  await page.locator('[data-public-language=en]').click();
+  await headline(page,'Organize your student directory');
+  await page.locator('.feature-related').getByRole('link',{name:'Monthly fees'}).click();
+  await headline(page,'Follow each monthly fee through payment');
+  assert.equal(await page.locator('img[data-feature-photo]').count(),18);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await context.close();
+  console.log('Bilingual feature pages and contextual photos passed');
+}
+
 try {
   browser=await chromium.launch({ executablePath,headless:true,args:['--no-sandbox'] });
   await runScenario({width:1440,height:900},false);
   await runScenario({width:390,height:844},true);
   await analyticsAndOnboarding();
   await sampleWorkflow();
+  await browseFeatures();
 } finally { await browser?.close(); server.close(); }
