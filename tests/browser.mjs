@@ -130,7 +130,7 @@ async function runScenario(viewport,english) {
   const page=await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+(english?'/en':'/'));
-  await headline(page,english?'Know who paid and who needs a reminder.':'Sabe quién pagó y a quién recordarle.');
+  await headline(page,english?'Track monthly fees for your academy':'Controla las mensualidades de tu academia');
   await focusVisible(page,viewport.width);
   const film=page.locator('.hero-film');
   assert.equal(await film.getAttribute('controls'),null);
@@ -155,7 +155,7 @@ async function runScenario(viewport,english) {
     assert.ok(await photo.evaluate(image=>image.naturalWidth>0));
   }
   const reviewTrack=page.locator('#review-track');
-  assert.equal(await reviewTrack.locator('.review-logo').count(),5);
+  assert.equal(await reviewTrack.locator('.review-logo').count(),25);
   if (english) {
     assert.equal(await button(page,'review-toggle').isVisible(),false);
   } else {
@@ -285,9 +285,13 @@ async function sampleWorkflow() {
   await click(landing,'analytics-no');
   const [page]=await Promise.all([
     context.waitForEvent('page'),
-    landing.getByRole('link',{name:'Explorar una academia de ejemplo'}).click()
+    landing.getByRole('link',{name:'Probar con datos de ejemplo'}).click()
   ]);
   await headline(page,'Resumen de cobros');
+  const task=page.locator('[data-sample-task]');
+  await task.locator('[data-action="open-reminder"]').click();
+  await visible(page.getByRole('dialog').locator('textarea[name="message"]'));
+  await page.keyboard.press('Escape');
   assert.equal(await landing.evaluate(()=>localStorage.getItem('up2date.demo.v1')),null);
   await menuLink(page,'/app/students');
   await click(page,'import-students');

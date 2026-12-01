@@ -1,0 +1,28 @@
+// Illustrative quotes. The public heading labels every entry as fictional.
+export const reviewExamples = [
+  ['Estudio Paso Claro','PC',5,'Importé mi lista de Excel y revisé los duplicados antes de emitir las cuotas.','I imported my Excel list and checked for duplicates before issuing fees.'],
+  ['Cedar Court Sports Lab','CC',4,'El filtro de atraso me ayudó a decidir a quién escribir después del entrenamiento.','The overdue filter helped me decide who to contact after practice.'],
+  ['Aula Horizonte','AH',5,'Una familia pagó en dos partes. Pude registrar el abono y ver el saldo.','A family paid in two parts. I could record the payment and see the remaining balance.'],
+  ['Northline Arts Workshop','NA',5,'Revisé los cobros de cada sede y luego el total de ambas.','I reviewed collections for each location and then saw the combined total.'],
+  ['Cantera del Valle','CV',4,'Anoté que una familia se comprometió a pagar el viernes.','I noted that a family said they would pay on Friday.'],
+  ['Estudio Compás del Sur','CS',5,'Separé a los alumnos por nivel para consultar los pagos de cada grupo.','I separated students by level to check payments for each group.'],
+  ['Oak Loft Music Studio','OL',5,'Consulté el historial de una alumna cuando pidió confirmar la cuota anterior.','I checked a student’s history when she asked about last month’s fee.'],
+  ['Taller Tinta y Barro','TB',4,'Pude adaptar el texto del recordatorio antes de abrir WhatsApp.','I could edit the reminder before opening WhatsApp.'],
+  ['Maple Lane Learning Studio','ML',5,'La vista previa me permitió revisar los importes antes de emitir.','The preview let me review the amounts before issuing fees.'],
+  ['Academia Brújula Norte','BN',5,'Agregué nuevas inscripciones sin volver a emitir cuotas para todo el grupo.','I added new enrollments without issuing fees again for the whole group.'],
+  ['Estudio Raíz Escénica','RE',4,'Encontré rápido el registro de un alumno al buscar su nombre.','I found a student’s record quickly by searching their name.'],
+  ['Willow Point Dance Lab','WP',5,'Organicé las clases por horario y pude filtrar una sola tanda.','I organized classes by time slot and could filter to one group.'],
+  ['Aula Trazo Abierto','TA',5,'Ajusté una tarifa para el próximo mes y conservé los importes anteriores.','I changed a rate for next month and kept the previous amounts intact.'],
+  ['Harbor Step Athletics','HS',4,'Marqué una cuota pagada después de recibir una transferencia.','I marked a fee as paid after receiving a bank transfer.'],
+  ['Escuela Cuerda Clara','CQ',5,'Apliqué un descuento y vi el nuevo saldo antes de contactar a la familia.','I applied a discount and saw the new balance before contacting the family.'],
+  ['Fieldhouse Cobalt','FC',5,'Exporté las mensualidades a CSV para revisar el cierre.','I exported monthly fees to CSV for my month-end review.'],
+  ['Taller Pincel del Río','PR',4,'Marqué como inactivo a un alumno que tomó una pausa y conservé su historial.','I marked a student as inactive when they took a break and kept their history.'],
+  ['Juniper Room Academy','JR',5,'Usé una plantilla para no reescribir las instrucciones de pago cada vez.','I used a template so I did not have to rewrite the payment instructions each time.'],
+  ['Academia Sendas','AS',5,'El selector de mes me ayudó a comparar las cuotas sin mezclar períodos.','The month selector helped me review fees without mixing periods.'],
+  ['Silver Birch Coaching','SB',4,'Copié el recordatorio para enviarlo por el canal que usa la familia.','I copied the reminder to send it through the family’s preferred channel.'],
+  ['Estudio Pulso Claro','PU',5,'En el mensaje pude ver la fecha y el saldo juntos.','The message showed the due date and balance together.'],
+  ['Meadow Court Training','MT',4,'Revisé solo el directorio de la sede donde estaba trabajando.','I reviewed only the directory for the location where I was working.'],
+  ['Academia Arco Abierto','AA',5,'Revertí un pago de prueba que había registrado dos veces.','I reversed a test payment that I had entered twice.'],
+  ['Copper Fern Creative School','CF',5,'El resumen me mostró lo cobrado y lo que todavía estaba pendiente.','The overview showed what I collected and what was still outstanding.'],
+  ['Estudio Vuelta al Sol','VS',4,'Registré el último seguimiento para recordar cuándo debía volver a escribir.','I logged the last follow-up so I could remember when to contact them again.']
+];

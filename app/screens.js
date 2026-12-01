@@ -194,7 +194,11 @@ function collections(account,ui,t) {
   const rows=activeMonth(account,ui);
   const recent=[...rows.filter(row=>row.paidAt)].sort((a,b)=>b.paidAt.localeCompare(a.paidAt)).slice(0,5);
   const outstanding=rows.filter(row=>!row.paidAt).sort((a,b)=>a.due.localeCompare(b.due));
-  return heading(t('Resumen de cobros','Collections overview'),'',monthInput(ui.month,t))+metrics(rows,account.profile,t)+
+  const sampleDue = ui.sampleTab ? account.dues.find(row=>dueStatus(row)==='overdue' && dueBalance(row)>0) : null;
+  const sampleTask = sampleDue ? panel(t('Prueba preparar un recordatorio','Try preparing a reminder'),
+    `<p>${e(sampleDue.name)} · <strong>${e(amountOf(account.profile,{...sampleDue,amount:dueBalance(sampleDue)}))}</strong> · ${t('Cuota vencida','Overdue fee')}</p>
+    ${btn(t('Preparar recordatorio','Prepare reminder'),'open-reminder','primary',`data-key="${e(sampleDue.id)}"`)}`,'data-sample-task') : '';
+  return heading(t('Resumen de cobros','Collections overview'),'',monthInput(ui.month,t))+sampleTask+metrics(rows,account.profile,t)+
     panel(t('Pendientes y vencidas','Pending and overdue'),duesTable(account,outstanding.slice(0,8),t,true))+
     panel(t('Pagos recientes','Recent payments'),duesTable(account,recent,t,true))+collectionChart(rows,account.profile,t);
 }
