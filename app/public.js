@@ -1,5 +1,5 @@
 import { plans } from './model.js';
-import { brand, btn, icon, link, textFor, WA } from './ui.js';
+import { brand, btn, escape, icon, link, textFor, WA } from './ui.js';
 
 export const publicRoutes = ['/', '/en', '/privacy', '/en/privacy', '/legal', '/en/legal', '/catalog', '/en/catalog'];
 export const privateRoutes = ['/register','/login','/plans','/checkout','/confirmed','/setup','/app',
@@ -142,19 +142,28 @@ const faqs = [
 ];
 
 const examples = [
-  ['danza-01','Escenario de baile','Dance scenario','Ordena las cuotas de dos grupos y revisa quién tiene un saldo vencido antes de enviar un recordatorio.','Organize fees for two classes and see who is overdue before sending a reminder.','Clase de salsa en un estudio tropical','Salsa class in a tropical studio'],
-  ['futbol-01','Escenario de fútbol','Soccer scenario','Registra un pago recibido por transferencia y consulta el historial del alumno cuando la familia pregunte.','Record a bank transfer and look up the student’s history when their family asks.','Entrenador de fútbol en Costa Rica','Soccer coach in Costa Rica'],
-  ['music-02','Escenario de música','Music scenario','Organiza tarifas individuales y conserva el importe emitido cada mes cuando cambie una tarifa.','Set individual fees and keep past amounts intact when someone’s rate changes.','Profesora de piano en un estudio','Piano teacher in a studio']
+  ['dance','Escenario de baile','Dance scenario','Ordena las cuotas de dos grupos y revisa quién tiene un saldo vencido antes de enviar un recordatorio.','Organize fees for two classes and see who is overdue before sending a reminder.','Dos personas practican salsa en una academia de baile','Two people practice salsa at a dance academy'],
+  ['soccer','Escenario de fútbol','Soccer scenario','Registra un pago recibido por transferencia y consulta el historial del alumno cuando la familia pregunte.','Record a bank transfer and look up the student’s history when their family asks.','Un entrenador explica un ejercicio a dos futbolistas','A coach explains a drill to two soccer players'],
+  ['music','Escenario de música','Music scenario','Organiza tarifas individuales y conserva el importe emitido cada mes cuando cambie una tarifa.','Set individual fees and keep past amounts intact when someone’s rate changes.','Una profesora guía a un alumno en una clase de piano','A teacher guides a student through a piano lesson']
 ];
+
+function landingPhoto(key,alt) {
+  const admin=key==='admin';
+  const sizes=admin ? '(max-width: 749px) calc(100vw - 2rem), (max-width: 1200px) 40vw, 470px'
+    : '(max-width: 699px) calc(100vw - 2rem), (max-width: 1200px) 31vw, 378px';
+  const sources=[400,800,1200].map(width=>`/landing/${key}-${width}.webp ${width}w`).join(', ');
+  return `<img src="/landing/${key}-800.webp" srcset="${sources}" sizes="${sizes}" alt="${escape(alt)}"
+    width="1200" height="${admin?900:750}" loading="lazy" decoding="async" data-landing-photo${admin?'':' data-motion="photo"'}>`;
+}
 
 function reviewCarousel(lang) {
   const t = textFor(lang);
   const samples = [
-    ['Estudio Paso Claro',5,t('Cargué la lista de alumnas desde Excel y revisé los duplicados antes de emitir las cuotas.','I uploaded the student list from Excel and checked for duplicates before issuing fees.'),'es'],
-    ['Cedar Court Sports Lab',4,t('El filtro de atraso me ayudó a decidir a quién escribir primero después del entrenamiento.','The overdue filter helped me decide who to contact first after practice.'),'en'],
-    ['Aula Horizonte',5,t('Una familia pagó en dos partes. Registré cada abono y pude ver lo que seguía pendiente.','A family paid in two parts. I recorded each payment and could still see what was owed.'),'es'],
-    ['Northline Arts Workshop',5,t('Pude revisar los cobros de cada sede y luego consultar el total de ambas.','I could review collections by location and then see the combined total.'),'en'],
-    ['Cantera del Valle',4,t('Dejé una nota cuando un encargado se comprometió a pagar el viernes.','I left a note when a parent said they would pay on Friday.'),'es']
+    ['Estudio Paso Claro','PC',5,t('Cargué la lista de alumnas desde Excel y revisé los duplicados antes de emitir las cuotas.','I uploaded the student list from Excel and checked for duplicates before issuing fees.'),'es'],
+    ['Cedar Court Sports Lab','CC',4,t('El filtro de atraso me ayudó a decidir a quién escribir primero después del entrenamiento.','The overdue filter helped me decide who to contact first after practice.'),'en'],
+    ['Aula Horizonte','AH',5,t('Una familia pagó en dos partes. Registré cada abono y pude ver lo que seguía pendiente.','A family paid in two parts. I recorded each payment and could still see what was owed.'),'es'],
+    ['Northline Arts Workshop','NA',5,t('Pude revisar los cobros de cada sede y luego consultar el total de ambas.','I could review collections by location and then see the combined total.'),'en'],
+    ['Cantera del Valle','CV',4,t('Dejé una nota cuando un encargado se comprometió a pagar el viernes.','I left a note when a parent said they would pay on Friday.'),'es']
   ];
   return `<section class="wrap reviews" id="opiniones" aria-labelledby="review-title">
     <div class="review-header">
@@ -162,13 +171,17 @@ function reviewCarousel(lang) {
       <div class="actions">
         ${btn(t('Anterior','Previous'),'review-slide','outline','data-key="-1" aria-controls="review-track"')}
         ${btn(t('Siguiente','Next'),'review-slide','outline','data-key="1" aria-controls="review-track"')}
+        ${btn(t('Pausar','Pause'),'review-toggle','outline','aria-controls="review-track" hidden')}
       </div>
     </div>
     <ul id="review-track" class="review-track" tabindex="0" aria-label="${t('Carrusel de reseñas ficticias','Fictional review carousel')}">
-      ${samples.map(([name,rating,quote,language])=>`<li class="review-card">
+      ${samples.map(([name,logo,rating,quote,language],index)=>`<li class="review-card">
         <span class="review-rating" aria-label="${t(`${rating} de 5 estrellas`,`${rating} out of 5 stars`)}"><span aria-hidden="true">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span></span>
-        <blockquote><p>${quote}</p></blockquote><strong lang="${language}">${name}</strong>
-        <small>${t('Empresa ficticia','Fictional company')}</small>
+        <blockquote><p>${quote}</p></blockquote>
+        <div class="review-author">
+          <span class="review-logo review-logo-${index+1}" aria-hidden="true">${logo}</span>
+          <div><strong lang="${language}">${name}</strong><small>${t('Empresa ficticia','Fictional company')}</small></div>
+        </div>
       </li>`).join('')}
     </ul>
     ${link(t('Compartir mi experiencia real','Share my real experience'),WA+'?text='+encodeURIComponent(t('Hola, quiero compartir mi experiencia con UP2DATE.','Hi, I’d like to share my feedback about UP2DATE.')),'outline',external)}
@@ -201,7 +214,7 @@ export function landing(lang) {
         <div>${icon('check')} <span>${t('Registra pagos y da seguimiento','Record payments and follow up')}</span></div>
       </div></section>
     <section class="section workflow-detail alternate"><div class="wrap split-story">
-      <img src="/photos/admin-01.webp" width="260" height="260" loading="lazy" alt="${t('Una persona revisa las cuotas de su academia','A school administrator reviews monthly fees')}">
+      ${landingPhoto('admin',t('Administradora de una academia con su computadora y su registro de cuotas','Academy administrator with her laptop and tuition ledger'))}
       <div><h2>${t('Del listado de alumnos al próximo recordatorio','From your student list to the next reminder')}</h2>
         <ol class="story-steps">
           <li><strong>${t('Trae tu lista de alumnos','Bring your student list')}</strong><p>${t('Importa tu hoja de Excel o CSV y revisa qué filas están listas.','Import your Excel or CSV sheet and review which rows are ready.')}</p></li>
@@ -212,7 +225,7 @@ export function landing(lang) {
     <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div>
       <div class="section-action">${cta(lang)}</div></div></section>
     <section class="section wrap" id="academias"><div class="section-head"><h2>${t('Para quienes enseñan y entrenan','Built for teaching and coaching')}</h2><p>${t('Escenarios de ejemplo para academias de distintos tipos.','Illustrative scenarios for different kinds of academies.')}</p></div>
-      <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card"><img src="/photos/${id}.webp" alt="${t(altEs,altEn)}" loading="lazy" decoding="async" width="260" height="260" data-motion="photo"><div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
+      <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card">${landingPhoto(id,t(altEs,altEn))}<div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
     ${reviewCarousel(lang)}
     <section class="section alternate" id="preguntas"><div class="wrap faq"><div><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><p>${t('Habla con nosotros si tienes otra consulta.','Talk to us if you have another question.')}</p>${link(`${icon('message',19)} WhatsApp`,WA,'outline',external)}</div>
     <div>${faqs.map(([es,en,ansEs,ansEn]) => `<details data-motion="accordion"><summary>${t(es,en)}<span aria-hidden="true">+</span></summary><p>${t(ansEs,ansEn)}</p></details>`).join('')}</div></div></section>

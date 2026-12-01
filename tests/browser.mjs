@@ -140,6 +140,24 @@ async function runScenario(viewport,english) {
   await visible(page.locator('#opiniones h2'));
 
   await click(page,english?'analytics-no':'analytics-yes');
+  const landingPhotos=page.locator('img[data-landing-photo]');
+  assert.equal(await landingPhotos.count(),4);
+  for (const photo of await landingPhotos.all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(image=>image.decode());
+    assert.match(await photo.evaluate(image=>image.currentSrc),/landing\/[a-z]+-(400|800|1200)\.webp$/);
+  }
+  const reviewTrack=page.locator('#review-track');
+  assert.equal(await reviewTrack.locator('.review-logo').count(),5);
+  if (english) {
+    assert.equal(await button(page,'review-toggle').isVisible(),false);
+  } else {
+    await reviewTrack.scrollIntoViewIfNeeded();
+    await page.mouse.move(0,0);
+    await page.waitForFunction(()=>document.getElementById('review-track').scrollLeft>5,{},{timeout:8000});
+    await click(page,'review-toggle');
+    assert.equal(await button(page,'review-toggle').textContent(),'Reanudar');
+  }
   const cta=page.getByRole('link',{name:english?'Try UP2DATE':'Prueba UP2DATE',exact:true}).first();
   await cta.click();
   await headline(page,english?'Try UP2DATE':'Prueba UP2DATE');

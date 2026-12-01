@@ -24,6 +24,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const ui = { month: currentMonth(), page: 0, search: '', catalog: 'photos' };
 const photoList = { value: null, error: false, loading: false };
 let state, account, route, lang, t, dialog, toastTimer, dialogTrigger;
+const reviewPlayback = { track:null, observer:null, timer:null, direction:1, paused:false };
 
 function read() {
   state = readState(storage);
@@ -110,6 +111,7 @@ function render(first = false) {
   soundToggle();
   showCookies();
   updateBackgroundFilm();
+  connectReviews();
 }
 
 function updateBackgroundFilm() {
@@ -131,6 +133,48 @@ function updateBackgroundFilm() {
 }
 
 reducedMotion.addEventListener('change', updateBackgroundFilm);
+
+function moveReviews(track,direction) {
+  const card=track?.firstElementChild;
+  if (!card) return;
+  const distance=card.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap);
+  track.scrollBy({left:direction*distance,behavior:reducedMotion.matches?'instant':'smooth'});
+}
+
+function updateReviewButton() {
+  const toggle=root.querySelector('[data-action=review-toggle]');
+  if (!toggle) return;
+  toggle.hidden=reducedMotion.matches;
+  toggle.textContent=reviewPlayback.paused?t('Reanudar','Resume'):t('Pausar','Pause');
+}
+
+function connectReviews() {
+  const track=root.querySelector('#review-track');
+  if (track===reviewPlayback.track) return;
+  reviewPlayback.observer?.disconnect();
+  clearInterval(reviewPlayback.timer);
+  reviewPlayback.track=track;
+  if (!track) return;
+  const section=track.closest('section');
+  reviewPlayback.direction=1;
+  updateReviewButton();
+  reviewPlayback.observer=new IntersectionObserver(([entry])=>{
+    clearInterval(reviewPlayback.timer);
+    if (entry.intersectionRatio<.5) return;
+    reviewPlayback.timer=setInterval(()=>{
+      if (reviewPlayback.paused || reducedMotion.matches || document.hidden ||
+          section.matches(':hover') || section.contains(document.activeElement)) return;
+      const max=track.scrollWidth-track.clientWidth;
+      if (max<2) return;
+      if (track.scrollLeft>=max-2) reviewPlayback.direction=-1;
+      else if (track.scrollLeft<2) reviewPlayback.direction=1;
+      moveReviews(track,reviewPlayback.direction);
+    },5000);
+  },{threshold:.5});
+  reviewPlayback.observer.observe(track);
+}
+
+reducedMotion.addEventListener('change',updateReviewButton);
 
 function toast(message, type='success') {
   const el = dialog?.querySelector('.dialog-toast') ?? document.getElementById('toast');
@@ -353,11 +397,10 @@ async function selectPlan(key) {
 }
 
 const actions = {
-  'review-slide':direction=>{
-    const track=document.getElementById('review-track');
-    if (!track?.firstElementChild) return;
-    const distance=track.firstElementChild.getBoundingClientRect().width+parseFloat(getComputedStyle(track).columnGap);
-    track.scrollBy({left:Number(direction)*distance,behavior:reducedMotion.matches?'instant':'smooth'});
+  'review-slide':direction=>moveReviews(reviewPlayback.track,Number(direction)),
+  'review-toggle':()=>{
+    reviewPlayback.paused=!reviewPlayback.paused;
+    updateReviewButton();
   },
   'import-students':()=>{
     ui.importTable=null;

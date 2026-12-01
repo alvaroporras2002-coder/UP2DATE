@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
+import { landing } from '../app/public.js';
+import { prefixLinks } from '../app/ui.js';
 
 test('500 connected animation variants have different keyframes or timing',async()=>{
   assert.equal(motionCatalog.length,500);
@@ -32,4 +34,23 @@ test('200 local WebP photographs have unique bytes, descriptions and source meta
   assert.ok(photos.every(row=>row.source&&row.license&&row.licenseUrl&&row.section));
   assert.ok(files.every(file=>file.subarray(8,12).toString()==='WEBP'&&file.length<45000));
   assert.equal(new Set(files.map(file=>createHash('sha256').update(file).digest('hex'))).size,200);
+});
+
+test('landing photos offer three local resolutions on the GitHub Pages path',async()=>{
+  for (const lang of ['es','en']) {
+    const html=prefixLinks(landing(lang),'/UP2DATE');
+    assert.equal(prefixLinks(html,'/UP2DATE'),html);
+    const photos=[...html.matchAll(/srcset="([^"]*)" sizes="[^"]*" alt="[^"]+"[\s\S]*?data-landing-photo/g)];
+    assert.equal(photos.length,4);
+    const sources=photos.flatMap(match=>match[1].split(', '));
+    assert.equal(new Set(sources).size,12);
+    await Promise.all(sources.map(async source=>{
+      const [path,width]=source.split(' ');
+      assert.match(path,/^\/UP2DATE\/landing\/[a-z]+-(400|800|1200)\.webp$/);
+      assert.ok(path.endsWith('-'+width.slice(0,-1)+'.webp'));
+      const image=await readFile('public'+path.slice('/UP2DATE'.length));
+      assert.equal(image.subarray(8,12).toString(),'WEBP');
+      assert.ok(image.length<260000);
+    }));
+  }
 });
