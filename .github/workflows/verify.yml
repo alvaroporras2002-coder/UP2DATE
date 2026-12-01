@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -19,5 +19,8 @@ jobs:
           node-version: 22
       - run: npm run check
       - run: npm install --no-save --package-lock=false playwright@1.57.0
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run browser tests with the runner's Chrome
+        run: |
+          export UP2DATE_CHROMIUM="$(command -v google-chrome)"
+          "$UP2DATE_CHROMIUM" --version
+          npm run test:e2e
