@@ -130,8 +130,16 @@ export function landing(lang) {
     ['people','Lleva un historial por alumno','Keep a history for each student','Registra el pago de una familia y encuentra su historial cuando lo necesites.','Record a family’s payment and find their history whenever you need it.'],
     ['message','Prepara recordatorios en segundos','Prepare reminders in seconds','Abre en WhatsApp un mensaje con el importe y tus instrucciones de pago.','Open a WhatsApp message with the amount and your payment instructions.']
   ];
+  const comparisons = [
+    [t('Capacidad de alumnos','Student capacity'),'50','200','500'],
+    [t('Control de mensualidades y recordatorios','Monthly fee tracking and reminders'),true,true,true],
+    [t('Grupos, filtros y exportación CSV','Groups, filters and CSV export'),false,true,true],
+    [t('Sedes y reportes consolidados','Locations and consolidated reports'),false,false,true]
+  ];
   return `${header(lang)}<main id="main">
-    <section class="hero"><div class="wrap hero-grid">
+    <section class="hero hero-video">
+      <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp" data-film="/academies.mp4" aria-hidden="true"></video>
+      <div class="wrap hero-grid">
       <div class="hero-copy"><p class="kicker"><span></span> ${t('Para academias independientes','For independent academies')}</p>
       <h1>${t('Sabe quién pagó','Know who paid')} <em>${t('y a quién recordarle.','and who needs a reminder.')}</em></h1>
       <p class="lead">${t('Mira quién pagó, cuánto te deben y a quién debes recordarle su cuota. Dedica menos tiempo a revisar mensajes y comprobantes.','See who paid, what’s outstanding, and who needs a reminder. Spend less time searching messages and receipts.')}</p>
@@ -146,9 +154,26 @@ export function landing(lang) {
         <div>${icon('wallet')} <span>${t('Emite sus cuotas','Issue monthly fees')}</span></div>${icon('arrow',20)}
         <div>${icon('check')} <span>${t('Registra pagos y da seguimiento','Record payments and follow up')}</span></div>
       </div></section>
-    <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div><div class="section-action">${cta(lang)}</div></div></section>
+    <section class="section workflow-detail alternate"><div class="wrap split-story">
+      <img src="/photos/admin-01.webp" width="260" height="260" loading="lazy" alt="${t('Una persona revisa las cuotas de su academia','A school administrator reviews monthly fees')}">
+      <div><h2>${t('Del listado de alumnos al próximo recordatorio','From your student list to the next reminder')}</h2>
+        <ol class="story-steps">
+          <li><strong>${t('Trae tu lista de alumnos','Bring your student list')}</strong><p>${t('Importa tu hoja de Excel o CSV y revisa qué filas están listas.','Import your Excel or CSV sheet and review which rows are ready.')}</p></li>
+          <li><strong>${t('Consulta el saldo real','See the outstanding balance')}</strong><p>${t('Registra abonos y descuentos en cada mensualidad para saber cuánto queda por cobrar.','Record partial payments and discounts on each fee to see what is still owed.')}</p></li>
+          <li><strong>${t('Da seguimiento a las cuotas vencidas','Follow up on overdue fees')}</strong><p>${t('Filtra por días de atraso, prepara el mensaje y guarda una nota del seguimiento.','Filter by days overdue, prepare a message and save a follow-up note.')}</p></li>
+        </ol></div>
+    </div></section>
+    <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div>
+      <div class="table-scroll plan-compare" tabindex="0" role="region" aria-label="${t('Comparación de planes','Plan comparison')}">
+        <table><thead><tr><th scope="col">${t('Qué incluye','What’s included')}</th>${Object.values(plans).map(plan=>`<th scope="col">${plan[lang]}</th>`).join('')}</tr></thead>
+        <tbody>${comparisons.map(([label,...values])=>`<tr><th scope="row">${label}</th>${values.map(value=>`<td>${typeof value==='boolean' ? value?t('Incluido','Included'):t('No incluido','Not included') : value}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      </div><div class="section-action">${cta(lang)}</div></div></section>
     <section class="section wrap" id="academias"><div class="section-head"><h2>${t('Para quienes enseñan y entrenan','Built for teaching and coaching')}</h2><p>${t('Escenarios de ejemplo para academias de distintos tipos.','Illustrative scenarios for different kinds of academies.')}</p></div>
       <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card"><img src="/photos/${id}.webp" alt="${t(altEs,altEn)}" loading="lazy" decoding="async" width="260" height="260" data-motion="photo"><div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
+    <section class="wrap reviews" id="opiniones">
+      <div><h2>${t('Opiniones de academias','Academy feedback')}</h2><p>${t('Todavía no hay reseñas publicadas. Si probaste UP2DATE, cuéntanos qué te funcionó y qué te faltó.','There are no published reviews yet. If you tried UP2DATE, tell us what worked and what was missing.')}</p></div>
+      ${link(t('Compartir mi opinión','Share my feedback'),WA+'?text='+encodeURIComponent(t('Hola, quiero compartir mi experiencia con UP2DATE.','Hi, I’d like to share my feedback about UP2DATE.')),'outline',external)}
+    </section>
     <section class="section alternate" id="preguntas"><div class="wrap faq"><div><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><p>${t('Habla con nosotros si tienes otra consulta.','Talk to us if you have another question.')}</p>${link(`${icon('message',19)} WhatsApp`,WA,'outline',external)}</div>
     <div>${faqs.map(([es,en,ansEs,ansEn]) => `<details data-motion="accordion"><summary>${t(es,en)}<span aria-hidden="true">+</span></summary><p>${t(ansEs,ansEn)}</p></details>`).join('')}</div></div></section>
     <section class="closing"><div class="wrap"><h2>${t('Empieza con tus próximas mensualidades','Start with your next monthly fees')}</h2>${cta(lang)}</div></section>

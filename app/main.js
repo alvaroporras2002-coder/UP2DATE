@@ -20,6 +20,7 @@ const basePath = config.basePath ?? '';
 const hosted = path => basePath + path;
 const localPath = path => basePath && (path === basePath || path.startsWith(basePath + '/'))
   ? path.slice(basePath.length) || '/' : path;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const ui = { month: currentMonth(), page: 0, search: '', catalog: 'photos' };
 const photoList = { value: null, error: false, loading: false };
 let state, account, route, lang, t, dialog, toastTimer, dialogTrigger;
@@ -108,7 +109,28 @@ function render(first = false) {
   if (route.endsWith('/catalog')) renderCatalog();
   soundToggle();
   showCookies();
+  updateBackgroundFilm();
 }
+
+function updateBackgroundFilm() {
+  const film = root.querySelector('.hero-film');
+  if (!film) return;
+  if (reducedMotion.matches) {
+    film.pause();
+    if (film.hasAttribute('src')) {
+      film.removeAttribute('src');
+      film.load();
+    }
+    return;
+  }
+  if (!film.hasAttribute('src')) {
+    film.src = hosted(film.dataset.film);
+    film.muted = true;
+    film.play().catch(() => {});
+  }
+}
+
+reducedMotion.addEventListener('change', updateBackgroundFilm);
 
 function toast(message, type='success') {
   const el = dialog?.querySelector('.dialog-toast') ?? document.getElementById('toast');

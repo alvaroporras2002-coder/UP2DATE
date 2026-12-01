@@ -132,6 +132,13 @@ async function runScenario(viewport,english) {
   await page.goto(origin+(english?'/en':'/'));
   await headline(page,english?'Know who paid and who needs a reminder.':'Sabe quién pagó y a quién recordarle.');
   await focusVisible(page,viewport.width);
+  const film=page.locator('.hero-film');
+  assert.equal(await film.getAttribute('controls'),null);
+  assert.equal(await film.evaluate(video=>video.muted&&video.loop&&video.playsInline),true);
+  if (english) assert.equal(await film.getAttribute('src'),null);
+  else await page.waitForFunction(()=>document.querySelector('.hero-film')?.currentTime>0);
+  await visible(page.locator('#opiniones h2'));
+
   await click(page,english?'analytics-no':'analytics-yes');
   const cta=page.getByRole('link',{name:english?'Try UP2DATE':'Prueba UP2DATE',exact:true}).first();
   await cta.click();

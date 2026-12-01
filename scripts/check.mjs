@@ -30,7 +30,7 @@ try {
   assert.match(await response.text(),/Esta página no existe/);
   const inventory=JSON.parse(await readFile('dist/inventory.json','utf8'));
   for (const [path,type] of [['/brand.svg','image/svg+xml'],['/favicon.png','image/png'],['/touch-icon.png','image/png'],
-    ['/social.png','image/png'],['/photos.json','application/json'],['/inventory.json','application/json']]) {
+    ['/social.png','image/png'],['/academies.mp4','video/mp4'],['/academies-poster.webp','image/webp'],['/photos.json','application/json'],['/inventory.json','application/json']]) {
     const item=await fetch(origin+path);
     assert.ok(item.ok && item.headers.get('content-type').startsWith(type),path);
   }

@@ -308,3 +308,32 @@ tbody tr:last-child > * { border-bottom: 0; }
 .collection-chart meter::-moz-meter-bar { background: var(--accent); }
 .dialog .dialog-toast:empty { display: none; }
 .dialog .dialog-toast { position: static; margin-top: .65rem; }
+
+.hero-video { position: relative; isolation: isolate; background: #123329; }
+.hero-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: -2; }
+.hero-video::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, #0b2119f2 0%, #102d23db 45%, #17382c70 100%); }
+.hero-video .hero-copy h1 { color: #fff; }
+.hero-video .hero-copy h1 em { color: #c1f0d3; }
+.hero-video .hero-copy .kicker, .hero-video .hero-copy p { color: #e1f3e8; }
+.hero-video .hero-copy .hero-hint svg { color: #c1f0d3; }
+.hero-video .hero-copy .button.primary { background: #ccf3da; border-color: #ccf3da; color: #12372a; }
+.hero-video .hero-copy .button.primary:hover { background: #ebf9ef; }
+.hero-video .hero-copy .button.outline { background: #102d23a8; color: #fff; border-color: #bbdbca; }
+.hero-video .hero-copy .button.outline:hover { background: #1a4b38; }
+.hero-video :focus-visible { outline-color: #ccf3da; }
+
+.split-story { display: grid; align-items: center; gap: clamp(1.25rem, 5vw, 4rem); }
+.split-story img { width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: var(--radius); }
+.story-steps { padding-inline-start: 1.45rem; margin-bottom: 0; display: grid; gap: 1rem; }
+.story-steps li::marker { color: var(--accent); font-weight: 700; }
+.story-steps p { margin-top: .15rem; }
+.plan-compare { margin-top: 1.75rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.plan-compare table { min-width: 520px; }
+.plan-compare th, .plan-compare td { padding: .75rem; }
+.reviews { padding-block: clamp(2rem, 5vw, 4rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.reviews p { margin-top: .5rem; max-width: 58ch; }
+
+@media (min-width: 750px) { .split-story { grid-template-columns: .85fr 1.15fr; } }
+@media (max-width: 829px) {
+  .hero-video::before { background: linear-gradient(180deg,#0b2119ef 0%,#102d23cc 58%,#17382c92 100%); }
+}
