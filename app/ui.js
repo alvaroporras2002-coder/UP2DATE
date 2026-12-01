@@ -30,6 +30,9 @@ export const check = (name,label,value = false) => `<label class="check-field"><
 
 export function prefixLinks(html, basePath) {
   if (!basePath) return html;
-  return html.replace(/(href|src|poster)="(\/(?!\/)[^"]*)"/g, (attribute, name, path) =>
-    path === basePath || path.startsWith(basePath + '/') ? attribute : `${name}="${basePath}${path}"`);
+  const prefixed = path => path === basePath || path.startsWith(basePath + '/') ? path : basePath + path;
+  return html
+    .replace(/(href|src|poster)="(\/(?!\/)[^"]*)"/g, (_,name,path) => `${name}="${prefixed(path)}"`)
+    .replace(/\bsrcset="([^"]*)"/g, (_,sources) =>
+      `srcset="${sources.replace(/(^|,\s*)(\/(?!\/)[^,\s]+)(?=\s)/g, (_match,separator,path) => separator + prefixed(path))}"`);
 }

@@ -15,8 +15,8 @@
     "type": "photo",
     "file": "photos/music-02.webp",
     "section": "catalog/photos/music",
-    "es": "Profesora de piano en Japón",
-    "en": "Piano teacher in Japan",
+    "es": "Una profesora guía a un alumno en una clase de piano",
+    "en": "A teacher guides a student through a piano lesson",
     "source": "OpenAI image generation",
     "license": "OpenAI Terms of Use",
     "licenseUrl": "https://openai.com/policies/terms-of-use/"
@@ -224,8 +224,8 @@
     "type": "photo",
     "file": "photos/danza-01.webp",
     "section": "catalog/photos/danza",
-    "es": "Salsa en estudio tropical",
-    "en": "Salsa in a tropical studio",
+    "es": "Dos personas practican salsa en una academia de baile",
+    "en": "Two people practice salsa at a dance academy",
     "source": "OpenAI image generation",
     "license": "OpenAI Terms of Use",
     "licenseUrl": "https://openai.com/policies/terms-of-use/"
@@ -444,8 +444,8 @@
     "type": "photo",
     "file": "photos/futbol-01.webp",
     "section": "catalog/photos/futbol",
-    "es": "Entrenador en una escuela de fútbol costarricense",
-    "en": "Coach at a Costa Rican soccer school",
+    "es": "Un entrenador explica un ejercicio a dos futbolistas",
+    "en": "A coach explains a drill to two soccer players",
     "source": "OpenAI image generation",
     "license": "OpenAI Terms of Use",
     "licenseUrl": "https://openai.com/policies/terms-of-use/"
@@ -1104,8 +1104,8 @@
     "type": "photo",
     "file": "photos/admin-01.webp",
     "section": "catalog/photos/admin",
-    "es": "Responsable de academia revisando mensualidades",
-    "en": "Academy administrator reviewing monthly fees",
+    "es": "Administradora de una academia con su computadora y su registro de cuotas",
+    "en": "Academy administrator with her laptop and tuition ledger",
     "source": "OpenAI image generation",
     "license": "OpenAI Terms of Use",
     "licenseUrl": "https://openai.com/policies/terms-of-use/"
