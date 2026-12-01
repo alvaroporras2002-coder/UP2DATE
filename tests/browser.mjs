@@ -175,6 +175,7 @@ async function runScenario(viewport,english) {
     await menuLink(page,'/app/plan');
     await page.locator('[data-action=choose-plan][data-key=impulso]').click();
     await click(page,'confirm-plan');
+    await headline(page,'Resumen de cobros');
     assert.equal(await page.locator('.sidebar a[href="/app/groups"]').count(),1);
     assert.equal(await page.locator('.sidebar a[href="/app/sites"]').count(),0);
     await menuLink(page,'/app/fees');
@@ -214,6 +215,7 @@ async function analyticsAndCatalog() {
   await click(page,'google');
   await page.locator('[data-action=choose-plan][data-key=impulso]').click();
   await click(page,'pay-success');
+  await headline(page,'Pago simulado confirmado');
   assert.deepEqual(await page.evaluate(()=>window.metrics),[
     {event:'cta_click',parameters:{}},{event:'demo_registration',parameters:{}},
     {event:'plan_select',parameters:{plan:'impulso'}},{event:'demo_purchase',parameters:{plan:'impulso'}}
