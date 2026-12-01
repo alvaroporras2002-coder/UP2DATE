@@ -2,19 +2,21 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
 import { catalogPage, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from '../app/public.js';
-import { escape } from '../app/ui.js';
+import { escape, prefixLinks } from '../app/ui.js';
 
 function siteOrigin(raw) {
   if (!raw) return '';
   const url = new URL(raw);
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('UP2DATE_SITE_URL must be an HTTPS origin without path or credentials');
+  if (url.protocol !== 'https:' || url.username || url.password || !/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/.test(url.pathname) || url.search || url.hash) {
+    throw new Error('UP2DATE_SITE_URL must be an HTTPS URL with an optional simple base path and no credentials');
   }
-  return url.origin;
+  return url.origin + url.pathname.replace(/\/$/,'');
 }
 
+const siteUrl = siteOrigin(process.env.UP2DATE_SITE_URL);
 const config = {
-  siteUrl: siteOrigin(process.env.UP2DATE_SITE_URL),
+  siteUrl,
+  basePath: siteUrl ? new URL(siteUrl).pathname.replace(/\/$/,'') : '',
   gaId: process.env.UP2DATE_GA_ID || '',
   gaDebug: process.env.UP2DATE_GA_DEBUG === 'true',
   searchVerification: process.env.UP2DATE_SEARCH_VERIFICATION || ''
@@ -74,7 +76,7 @@ await Promise.all([...publicRoutes,...privateRoutes,'/404'].map(async path=>{
     ['legal','privacy'].includes(slug)?legalPage(lang,slug):path==='/404'?notFound(lang):'';
   const target=directory+'/'+htmlPath(path);
   await mkdir(resolve(target,'..'),{ recursive:true });
-  await writeFile(target,document(path,lang,body));
+  await writeFile(target,prefixLinks(document(path,lang,body),config.basePath));
 }));
 const indexable=publicRoutes.filter(path=>pageInfo(path,languages(path)).index);
 await writeFile(directory+'/sitemap.xml',

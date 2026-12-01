@@ -6,12 +6,16 @@ import { animate, motionCatalog, playSound, soundCatalog, stopSound } from './as
 import { configureAnalytics, track } from './analytics.js';
 import { catalogPage, home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
 import { accessPage, dashboard, historyDialog, previewDialog, reminderDialog, setupPage, studentDialog, titleFor } from './screens.js';
-import { btn, escape as e, icon, textFor } from './ui.js';
+import { btn, escape as e, icon, prefixLinks, textFor } from './ui.js';
 
 const root = document.getElementById('root');
 const floating = document.getElementById('floating');
 const config = JSON.parse(document.getElementById('runtime-config').textContent);
 const storage = window.localStorage;
+const basePath = config.basePath ?? '';
+const hosted = path => basePath + path;
+const localPath = path => basePath && (path === basePath || path.startsWith(basePath + '/'))
+  ? path.slice(basePath.length) || '/' : path;
 const ui = { month: currentMonth(), page: 0, search: '', catalog: 'photos' };
 const photoList = { value: null, error: false, loading: false };
 let state, account, route, lang, t, dialog, toastTimer, dialogTrigger;
@@ -35,7 +39,7 @@ function mutate(update) {
 }
 
 function go(path,replace = false) {
-  if (location.pathname+location.search !== path) history[replace ? 'replaceState' : 'pushState']({},'',path);
+  if (location.pathname+location.search !== hosted(path)) history[replace ? 'replaceState' : 'pushState']({},'',hosted(path));
   closeDialog(false);
   render();
   window.scrollTo(0,0);
@@ -43,13 +47,13 @@ function go(path,replace = false) {
 }
 
 function replacePath(path) {
-  history.replaceState({},'',path);
+  history.replaceState({},'',hosted(path));
   route = path;
 }
 
 function render(first = false) {
   read();
-  const raw = location.pathname.replace(/\/+$/,'') || '/';
+  const raw = localPath(location.pathname).replace(/\/+$/,'') || '/';
   route = raw;
   const queryLang = new URLSearchParams(location.search).get('lang');
   const isPublic = publicRoutes.includes(raw);
@@ -79,6 +83,11 @@ function render(first = false) {
     else if (isPublic && ['privacy','legal'].includes(slug)) root.innerHTML = legalPage(lang,slug);
     else if (isPublic && slug === 'catalog') root.innerHTML = catalogPage(lang);
     else root.innerHTML = notFound(lang);
+  }
+  if (basePath) {
+    const html = root.innerHTML;
+    const corrected = prefixLinks(html,basePath);
+    if (html !== corrected) root.innerHTML = corrected;
   }
   const page = pageInfo(isPublic || isPrivate ? route : '/404',lang);
   document.documentElement.lang = lang;
@@ -117,7 +126,7 @@ function startDialog(title,content) {
   dialogTrigger = document.activeElement;
   floating.insertAdjacentHTML('beforeend',`<dialog class="dialog"><div class="dialog-inner" data-enter="dialog">
     <div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>
-    ${btn(icon('close',19),'close-dialog','icon-button',`aria-label="${t('Cerrar','Close')}"`)}</div>${content}<div class="dialog-toast" role="status" aria-live="polite"></div></div></dialog>`);
+    ${btn(icon('close',19),'close-dialog','icon-button',`aria-label="${t('Cerrar','Close')}"`)}</div>${prefixLinks(content,basePath)}<div class="dialog-toast" role="status" aria-live="polite"></div></div></dialog>`);
   dialog = floating.querySelector('dialog');
   dialog.setAttribute('aria-labelledby','dialog-title');
   dialog.addEventListener('close',() => { if (dialog?.open === false) closeDialog(); },{ once:true });
@@ -318,7 +327,7 @@ const actions = {
       profile.lang=next;
     });
     storage.setItem(LANG,next);
-    if (location.search.includes('lang=')) history.replaceState({},'',route);
+    if (location.search.includes('lang=')) history.replaceState({},'',hosted(route));
     render();
   },
   cookies:()=>startDialog(t('Cookies y analítica','Cookies and analytics'),cookiesHTML()),
@@ -513,7 +522,7 @@ async function renderCatalog() {
       if (photoList.loading) return;
       photoList.loading=true;
       try {
-        const response=await fetch('/photos.json');
+        const response=await fetch(hosted('/photos.json'));
         if (!response.ok) throw new Error('photos');
         photoList.value=await response.json();
       } catch { photoList.error=true; }
@@ -527,7 +536,7 @@ async function renderCatalog() {
     }
     content.innerHTML=`<p class="muted">${photoList.value.length} ${t('fotografías de referencia generadas','generated reference photographs')} · <a href="https://openai.com/policies/terms-of-use/" target="_blank" rel="noopener noreferrer">${t('Términos de uso de OpenAI','OpenAI Terms of Use')}</a></p>
       <div class="photo-catalog">${photoList.value.map(row=>`<figure data-motion="photo"><img loading="lazy" decoding="async" width="260" height="260"
-      src="/${e(row.file)}" alt="${e(row[lang])}"><figcaption><strong>${e(row[lang])}</strong><small>${e(row.id)} · ${t('Generada con OpenAI','Generated with OpenAI')}</small>
+      src="${e(hosted('/'+row.file))}" alt="${e(row[lang])}"><figcaption><strong>${e(row[lang])}</strong><small>${e(row.id)} · ${t('Generada con OpenAI','Generated with OpenAI')}</small>
       <small>${t('Uso sujeto a términos de OpenAI','Use subject to OpenAI terms')}</small></figcaption></figure>`).join('')}</div>`;
     return;
   }
@@ -556,7 +565,8 @@ document.addEventListener('click',async event=>{
   if (event.button!==0 || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || target.tagName!=='A'
     || target.target || !target.href?.startsWith(location.origin+'/') || target.hash) return;
   const url=new URL(target.href);
-  const path=url.pathname.replace(/\/+$/,'')||'/';
+  if (basePath && !url.pathname.startsWith(basePath + '/')) return;
+  const path=localPath(url.pathname).replace(/\/+$/,'')||'/';
   if (privateRoutes.includes(path)) {
     event.preventDefault();
     go(path+url.search);
@@ -591,7 +601,7 @@ document.addEventListener('input',event=>{
   if (input.dataset.input!=='search') return;
   ui.search=clean(input.value,80); ui.page=0;
   const template=document.createElement('template');
-  template.innerHTML=dashboard(account,route,ui);
+  template.innerHTML=prefixLinks(dashboard(account,route,ui),basePath);
   document.getElementById('student-results').replaceChildren(...template.content.querySelector('#student-results').childNodes);
 });
 
