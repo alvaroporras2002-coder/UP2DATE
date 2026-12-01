@@ -272,14 +272,21 @@ tbody tr:last-child > * { border-bottom: 0; }
 .legal-page h2 { font-size: 1.3rem; margin-bottom: .4rem; }
 .empty-page p { margin-block: .65rem; }
 .empty-page { min-height: 53vh; }
-.academy-gallery { background: var(--surface); }
-.gallery-group + .gallery-group { margin-top: 1.65rem; }
-.gallery-group h3 { margin-bottom: .65rem; }
-.gallery-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; padding: 0; margin: 0; list-style: none; }
-.gallery-grid li { border-radius: 10px; overflow: hidden; background: #e3ece4; }
-.gallery-grid img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-@media (min-width: 540px) { .gallery-grid { grid-template-columns: repeat(5,minmax(0,1fr)); } }
-@media (min-width: 1000px) { .gallery-grid { grid-template-columns: repeat(10,minmax(0,1fr)); } }
+.feature-teasers { display: grid; gap: 1rem; }
+.feature-teaser { min-width: 0; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); }
+.feature-photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px; background: var(--surface); }
+.feature-photos img { width: 100%; height: auto; aspect-ratio: 1.15; object-fit: cover; }
+.feature-text { padding: 1rem 1.15rem 1.25rem; }
+.feature-text h3 a { display: inline-flex; align-items: center; gap: .5rem; text-decoration: none; }
+.feature-text h3 a:hover { text-decoration: underline; }
+.feature-text p { margin-top: .5rem; }
+.feature-hero { padding-block: clamp(2.8rem,7vw,5.5rem); background: linear-gradient(135deg,#e5f3e7,#f6faf6); }
+.feature-hero .kicker { margin-top: 1.2rem; }
+.feature-hero h1 { max-width: 20ch; margin-top: .35rem; }
+.feature-hero h1 + p { max-width: 55ch; margin-block: .85rem 1.2rem; }
+.feature-section:nth-of-type(odd) { background: var(--surface); }
+.feature-related { margin-top: 1rem; }
+@media (min-width: 700px) { .feature-teasers { grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); } }
 
 .cookie-banner { background: #fff; border: 1px solid var(--dark-line); box-shadow: var(--shadow); position: fixed; z-index: 5; left: .7rem; bottom: .7rem; width: min(100% - 1.4rem,405px); padding: .78rem; border-radius: 13px; }
 .cookie-banner h2, .dialog h2 { font-size: 1.15rem; }

@@ -1,9 +1,10 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
-import { home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from '../app/public.js';
+import { featurePage, home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from '../app/public.js';
 import { escape, prefixLinks } from '../app/ui.js';
-import { selectGallery } from '../app/gallery.js';
+import { selectFeaturePhotos } from '../app/gallery.js';
+import { featureForPath } from '../app/features.js';
 
 function siteOrigin(raw) {
   if (!raw) return '';
@@ -34,7 +35,9 @@ const htmlPath = path => path === '/' ? 'index.html' : path === '/404' ? '404.ht
 function document(path,lang,body) {
   const info = pageInfo(path,lang);
   const canonical = config.siteUrl && publicRoutes.includes(path) ? config.siteUrl+path : '';
-  const alternate = lang==='en' ? path.slice(3)||'/' : path==='/' ? '/en' : '/en'+path;
+  const alternativeLanguage=lang==='en'?'es':'en';
+  const alternate = featureForPath(path)?.paths[alternativeLanguage] ??
+    (lang==='en' ? path.slice(3)||'/' : path==='/' ? '/en' : '/en'+path);
   const landingPage = path==='/' || path==='/en';
   const schema = landingPage ? {
     '@context':'https://schema.org', '@type':'SoftwareApplication', name:'UP2DATE',
@@ -71,12 +74,13 @@ await rm(directory,{ recursive:true,force:true });
 await mkdir(directory,{ recursive:true });
 await Promise.all([cp('public',directory,{ recursive:true }),cp('app',directory+'/app',{ recursive:true })]);
 const photos=JSON.parse(await readFile('public/photos.json','utf8'));
-const gallery=selectGallery(photos);
-await writeFile(directory+'/app/gallery-data.js','export default '+json(gallery)+';\n');
+const photoData=selectFeaturePhotos(photos);
+await writeFile(directory+'/app/feature-photo-data.js','export default '+json(photoData)+';\n');
 await Promise.all([...publicRoutes,...privateRoutes,'/404'].map(async path=>{
   const lang=languages(path);
   const slug=basename(path);
-  const body=path==='/'||path==='/en'?landing(lang,gallery):
+  const feature=featureForPath(path);
+  const body=path==='/'||path==='/en'?landing(lang,photoData):feature?featurePage(lang,feature,photoData):
     ['legal','privacy'].includes(slug)?legalPage(lang,slug):path==='/404'?notFound(lang):'';
   const target=directory+'/'+htmlPath(path);
   await mkdir(resolve(target,'..'),{ recursive:true });
@@ -84,12 +88,12 @@ await Promise.all([...publicRoutes,...privateRoutes,'/404'].map(async path=>{
 }));
 for (const path of ['/catalog','/en/catalog']) {
   const lang=languages(path);
-  const target=escape(config.basePath+home(lang)+'#galeria');
+  const target=escape(config.basePath+home(lang)+'#producto');
   const file=directory+'/'+htmlPath(path);
   await mkdir(resolve(file,'..'),{recursive:true});
   await writeFile(file,`<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>UP2DATE</title>
 <meta name="robots" content="noindex,follow"><meta http-equiv="refresh" content="0; url=${target}">
-<a href="${target}">${lang==='en'?'Go to the academy gallery':'Ir a la galería de academias'}</a></html>`);
+<a href="${target}">${lang==='en'?'Explore features':'Explorar funciones'}</a></html>`);
 }
 const indexable=publicRoutes.filter(path=>pageInfo(path,languages(path)).index);
 await writeFile(directory+'/sitemap.xml',
