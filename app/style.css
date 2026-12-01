@@ -266,24 +266,20 @@ tbody tr:last-child > * { border-bottom: 0; }
   .panel { padding: 1.25rem; }
 }
 
-.legal-page, .catalog-page { padding-block: 3rem; }
+.legal-page { padding-block: 3rem; }
 .legal-page { max-width: 810px; }
 .legal-page > section { margin-block: 1.45rem; }
 .legal-page h2 { font-size: 1.3rem; margin-bottom: .4rem; }
 .empty-page p { margin-block: .65rem; }
 .empty-page { min-height: 53vh; }
-.catalog-controls { margin-block: 1rem; display: flex; flex-wrap: wrap; gap: .45rem; }
-.photo-catalog, .asset-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr)); gap: .75rem; margin-top: .85rem; }
-.photo-catalog figure, .asset-entry { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: #fff; }
-.photo-catalog img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-.photo-catalog figcaption { padding: .55rem .65rem; }
-.photo-catalog small, .asset-entry small { display: block; color: var(--muted); }
-.asset-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); }
-.asset-entry { display: flex; align-items: center; gap: .43rem; padding: .45rem; }
-.asset-entry strong { font-size: .82rem; display: block; }
-.asset-entry small { font-size: .69rem; overflow-wrap: anywhere; }
-.asset-entry > div { flex: 1; min-width: 0; }
-.motion-sample { display: grid; place-items: center; flex: none; width: 30px; height: 32px; color: var(--accent); background: var(--accent-soft); border-radius: 8px; }
+.academy-gallery { background: var(--surface); }
+.gallery-group + .gallery-group { margin-top: 1.65rem; }
+.gallery-group h3 { margin-bottom: .65rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.gallery-grid li { border-radius: 10px; overflow: hidden; background: #e3ece4; }
+.gallery-grid img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+@media (min-width: 540px) { .gallery-grid { grid-template-columns: repeat(5,minmax(0,1fr)); } }
+@media (min-width: 1000px) { .gallery-grid { grid-template-columns: repeat(10,minmax(0,1fr)); } }
 
 .cookie-banner { background: #fff; border: 1px solid var(--dark-line); box-shadow: var(--shadow); position: fixed; z-index: 5; left: .7rem; bottom: .7rem; width: min(100% - 1.4rem,405px); padding: .78rem; border-radius: 13px; }
 .cookie-banner h2, .dialog h2 { font-size: 1.15rem; }

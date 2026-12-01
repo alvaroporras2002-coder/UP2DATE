@@ -3,11 +3,12 @@ import { STORE, LANG, CONSENT, AUDIO, accountOf, activate, addDivision, clean, c
   currentMonth, discountDue, logFollowUp, recordPartial, defaultMessage, effectiveView, guard, integer, issueDues, loadExamples, markets,
   normalize, payDue, planFor, plans, previewDues, readState, reminder, removeExamples, resetOnboarding, saveStudent, saveTemplate,
   setBilling, setIdentity, signIn, viewsFor } from './model.js';
-import { animate, motionCatalog, playSound, soundCatalog, stopSound } from './assets.js';
+import { animate, playSound, stopSound } from './assets.js';
 import { configureAnalytics, track } from './analytics.js';
-import { catalogPage, home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
+import { home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
 import { accessPage, dashboard, historyDialog, importDialog, moneyDialog, previewDialog, reminderDialog, setupPage, studentDialog, titleFor } from './screens.js';
 import { btn, escape as e, icon, prefixLinks, textFor } from './ui.js';
+import gallery from './gallery-data.js';
 
 const root = document.getElementById('root');
 const floating = document.getElementById('floating');
@@ -21,8 +22,7 @@ const hosted = path => basePath + path;
 const localPath = path => basePath && (path === basePath || path.startsWith(basePath + '/'))
   ? path.slice(basePath.length) || '/' : path;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const ui = { month: currentMonth(), page: 0, search: '', catalog: 'photos' };
-const photoList = { value: null, error: false, loading: false };
+const ui = { month: currentMonth(), page: 0, search: '' };
 let state, account, route, lang, t, dialog, toastTimer, dialogTrigger;
 const reviewPlayback = { track:null, observer:null, timer:null, direction:1, paused:false };
 
@@ -85,9 +85,8 @@ function render(first = false) {
       : accessPage(route,lang,account,ui);
   } else if (!first || !root.querySelector('main') || document.documentElement.lang !== lang) {
     const slug = route.split('/').at(-1);
-    if (route === '/' || route === '/en') root.innerHTML = landing(lang);
+    if (route === '/' || route === '/en') root.innerHTML = landing(lang,gallery);
     else if (isPublic && ['privacy','legal'].includes(slug)) root.innerHTML = legalPage(lang,slug);
-    else if (isPublic && slug === 'catalog') root.innerHTML = catalogPage(lang);
     else root.innerHTML = notFound(lang);
   }
   if (basePath) {
@@ -107,7 +106,6 @@ function render(first = false) {
     if (entries++ >= 8) break;
     animate(element,element.dataset.enter);
   }
-  if (route.endsWith('/catalog')) renderCatalog();
   soundToggle();
   showCookies();
   updateBackgroundFilm();
@@ -126,6 +124,7 @@ function updateBackgroundFilm() {
     return;
   }
   if (!film.hasAttribute('src')) {
+    film.addEventListener('loadeddata',()=>animate(film,'loading'),{once:true});
     film.src = hosted(film.dataset.film);
     film.muted = true;
     film.play().catch(() => {});
@@ -585,15 +584,7 @@ const actions = {
     const open = document.querySelector('.dashboard').classList.toggle('menu-open');
     element.setAttribute('aria-expanded',String(open));
   },
-  paginate:key=>{ ui.page=Number(key); render(); },
-  'catalog-tab':key=>{ ui.catalog=key; renderCatalog(); },
-  'play-motion':(key,element)=>{
-    animate(element.closest('.asset-entry').querySelector('.motion-sample'),key);
-  },
-  'play-sound':async key=>{
-    if (storage.getItem(AUDIO)!=='yes') return toast(t('Activa el sonido para escuchar la muestra.','Enable sound to preview the sample.'),'alert');
-    if (!await play(key)) toast(t('El navegador no pudo reproducir la muestra.','Your browser could not play the sample.'),'error');
-  }
+  paginate:key=>{ ui.page=Number(key); render(); }
 };
 
 function setConsent(allowed) {
@@ -618,44 +609,6 @@ async function setPayment(key,paid) {
     animate(row,'paid');
     play('sound-payment-soft');
   }
-}
-
-async function renderCatalog() {
-  const content=document.getElementById('catalog-content');
-  if (!content) return;
-  for (const tab of root.querySelectorAll('[data-action=catalog-tab]')) tab.setAttribute('aria-pressed',String(tab.dataset.key===ui.catalog));
-  if (ui.catalog==='photos') {
-    if (!photoList.value && !photoList.error) {
-      content.innerHTML=`<p data-enter="loading">${t('Cargando catálogo de fotografías…','Loading photo catalog…')}</p>`;
-      animate(content.firstElementChild,'loading');
-      if (photoList.loading) return;
-      photoList.loading=true;
-      try {
-        const response=await fetch(hosted('/photos.json'));
-        if (!response.ok) throw new Error('photos');
-        photoList.value=await response.json();
-      } catch { photoList.error=true; }
-      finally { photoList.loading=false; }
-      if (ui.catalog==='photos') renderCatalog();
-      return;
-    }
-    if (photoList.error) {
-      content.textContent=t('No se pudo cargar el catálogo de fotografías.','The photo catalog could not be loaded.');
-      return;
-    }
-    content.innerHTML=`<p class="muted">${photoList.value.length} ${t('fotografías de referencia generadas','generated reference photographs')} · <a href="https://openai.com/policies/terms-of-use/" target="_blank" rel="noopener noreferrer">${t('Términos de uso de OpenAI','OpenAI Terms of Use')}</a></p>
-      <div class="photo-catalog">${photoList.value.map(row=>`<figure data-motion="photo"><img loading="lazy" decoding="async" width="260" height="260"
-      src="${e(hosted('/'+row.file))}" alt="${e(row[lang])}"><figcaption><strong>${e(row[lang])}</strong><small>${e(row.id)} · ${t('Generada con OpenAI','Generated with OpenAI')}</small>
-      <small>${t('Uso sujeto a términos de OpenAI','Use subject to OpenAI terms')}</small></figcaption></figure>`).join('')}</div>`;
-    return;
-  }
-  const isMotion=ui.catalog==='motions';
-  const entries=isMotion?motionCatalog:soundCatalog;
-  content.innerHTML=`<p class="muted">${entries.length} ${isMotion?t('animaciones','animations'):t('efectos de sonido','sound effects')}</p>
-    <div class="asset-grid">${entries.map(item=>`<article class="asset-entry">
-      ${isMotion?`<span class="motion-sample" aria-hidden="true">${icon('spark',19)}</span>`:icon('sound',19)}
-      <div><strong>${e(item[lang])}</strong><small>${e(item.id)}</small></div>
-      ${btn(icon('play',16),isMotion?'play-motion':'play-sound','icon-button',`data-key="${item.id}" aria-label="${t('Previsualizar','Preview')} ${e(item[lang])}"`)}</article>`).join('')}</div>`;
 }
 
 document.addEventListener('click',async event=>{

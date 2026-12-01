@@ -56,7 +56,7 @@ export function accessPage(route,lang,account,ui) {
   return frame(lang,`<section class="flow-card" data-enter="checkout"><div class="icon-box">${icon('wallet')}</div>
     <h1>${t('Pago simulado','Simulated checkout')}</h1><p>${t('La demo no solicita datos de tarjeta ni realiza cargos.','The demo never asks for card details or charges you.')}</p>
     <div class="checkout-plan"><strong>UP2DATE ${choice[lang]}</strong><b>US$${choice.price} / ${t('mes','month')}</b></div>
-    ${ui.paymentFailed ? `<div role="alert" class="notice danger" data-enter="error">${t('El pago simulado falló. Puedes volver a intentarlo.','The simulated payment failed. You can try again.')}</div>` : ''}
+    ${ui.paymentFailed ? `<div role="alert" class="notice danger" data-enter="alert">${t('El pago simulado falló. Puedes volver a intentarlo.','The simulated payment failed. You can try again.')}</div>` : ''}
     <div class="stack">${btn(t('Simular pago exitoso','Simulate successful payment'),'pay-success','primary')}
     ${btn(t('Simular pago fallido','Simulate failed payment'),'pay-fail','outline')}${link(t('Cambiar selección','Change selection'),'/plans','quiet')}</div></section>`,false,account);
 }

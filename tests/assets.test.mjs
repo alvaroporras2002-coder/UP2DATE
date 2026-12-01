@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { motionCatalog, soundCatalog } from '../app/assets.js';
 import { landing } from '../app/public.js';
+import { selectGallery } from '../app/gallery.js';
 import { prefixLinks } from '../app/ui.js';
 
 test('500 connected animation variants have different keyframes or timing',async()=>{
@@ -37,8 +38,9 @@ test('200 local WebP photographs have unique bytes, descriptions and source meta
 });
 
 test('landing photos offer three local resolutions on the GitHub Pages path',async()=>{
+  const gallery=selectGallery(JSON.parse(await readFile('public/photos.json','utf8')));
   for (const lang of ['es','en']) {
-    const html=prefixLinks(landing(lang),'/UP2DATE');
+    const html=prefixLinks(landing(lang,gallery),'/UP2DATE');
     assert.equal(prefixLinks(html,'/UP2DATE'),html);
     const photos=[...html.matchAll(/srcset="([^"]*)" sizes="[^"]*" alt="[^"]+"[\s\S]*?data-landing-photo/g)];
     assert.equal(photos.length,4);
@@ -52,5 +54,20 @@ test('landing photos offer three local resolutions on the GitHub Pages path',asy
       assert.equal(image.subarray(8,12).toString(),'WEBP');
       assert.ok(image.length<260000);
     }));
+  }
+});
+
+test('both landing pages show exactly 100 different gallery photos inline',async()=>{
+  const gallery=selectGallery(JSON.parse(await readFile('public/photos.json','utf8')));
+  assert.equal(gallery.length,10);
+  assert.ok(gallery.every(group=>group.photos.length===10));
+  for (const lang of ['es','en']) {
+    const html=prefixLinks(landing(lang,gallery),'/UP2DATE');
+    const galleryHtml=html.split('id="galeria"')[1].split('</section>')[0];
+    const photos=[...galleryHtml.matchAll(/<img src="([^"]+)" alt="([^"]+)"/g)];
+    assert.equal(photos.length,100);
+    assert.equal(new Set(photos.map(match=>match[1])).size,100);
+    assert.ok(photos.every(match=>match[1].startsWith('/UP2DATE/photos/')));
+    assert.doesNotMatch(html,/href="[^"]*\/catalog"/);
   }
 });
