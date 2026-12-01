@@ -1,4 +1,5 @@
 import { plans } from './model.js';
+import { reviewExamples } from './reviews.js';
 import { featureForPath, featurePaths, features } from './features.js';
 import { brand, btn, escape, icon, link, textFor, WA } from './ui.js';
 
@@ -7,7 +8,7 @@ export const privateRoutes = ['/register','/login','/plans','/checkout','/confir
   '/app/collections','/app/students','/app/groups','/app/sites','/app/fees','/app/reminders','/app/settings','/app/plan'];
 
 const marketing = {
-  title: ['Sabe quién pagó y a quién recordarle','Know who paid and who needs a reminder'],
+  title: ['Controla las mensualidades de tu academia','Track your academy’s monthly fees'],
   description: [
     'Consulta quién pagó, cuánto falta y a quién debes recordarle su cuota. UP2DATE organiza las mensualidades de tu academia.',
     'See who paid, what is outstanding, and who needs a reminder. UP2DATE organizes your academy’s monthly fees.'
@@ -99,8 +100,8 @@ export function planCards(lang, interactive = false, current = '') {
       t('Vista consolidada de todas las sedes','Consolidated view across locations')
     ];
     const audience = {
-      inicio: t('Para empezar a ordenar los cobros de tu academia.','For getting your academy’s monthly fees organized.'),
-      impulso: t('Para academias que manejan varios grupos y necesitan más control.','For academies managing several groups that need more control.'),
+      inicio: t('Para llevar al día los cobros de tu academia.','For keeping your academy’s fees up to date.'),
+      impulso: t('Para organizar a tus alumnos y sus cobros por grupo.','For organizing students and collections by group.'),
       expansion: t('Para academias que gestionan cobros en varias sedes.','For academies managing collections across multiple locations.')
     };
     const benefits = [
@@ -161,13 +162,6 @@ function landingPhoto(key,alt) {
 
 function reviewCarousel(lang) {
   const t = textFor(lang);
-  const samples = [
-    ['Estudio Paso Claro','PC',5,t('Cargué la lista de alumnas desde Excel y revisé los duplicados antes de emitir las cuotas.','I uploaded the student list from Excel and checked for duplicates before issuing fees.'),'es'],
-    ['Cedar Court Sports Lab','CC',4,t('El filtro de atraso me ayudó a decidir a quién escribir primero después del entrenamiento.','The overdue filter helped me decide who to contact first after practice.'),'en'],
-    ['Aula Horizonte','AH',5,t('Una familia pagó en dos partes. Registré cada abono y pude ver lo que seguía pendiente.','A family paid in two parts. I recorded each payment and could still see what was owed.'),'es'],
-    ['Northline Arts Workshop','NA',5,t('Pude revisar los cobros de cada sede y luego consultar el total de ambas.','I could review collections by location and then see the combined total.'),'en'],
-    ['Cantera del Valle','CV',4,t('Dejé una nota cuando un encargado se comprometió a pagar el viernes.','I left a note when a parent said they would pay on Friday.'),'es']
-  ];
   return `<section class="wrap reviews" id="opiniones" aria-labelledby="review-title">
     <div class="review-header">
       <div><h2 id="review-title">${t('Cómo podría usarlo tu academia','How your academy could use it')}</h2><p>${t('Reseñas ficticias de ejemplo. Los nombres, las calificaciones y los comentarios son inventados.','Fictional example reviews. Names, ratings and comments are invented.')}</p></div>
@@ -178,16 +172,16 @@ function reviewCarousel(lang) {
       </div>
     </div>
     <ul id="review-track" class="review-track" tabindex="0" aria-label="${t('Carrusel de reseñas ficticias','Fictional review carousel')}">
-      ${samples.map(([name,logo,rating,quote,language],index)=>`<li class="review-card">
+      ${reviewExamples.map(([name,logo,rating,es,en],index)=>`<li class="review-card">
         <span class="review-rating" aria-label="${t(`${rating} de 5 estrellas`,`${rating} out of 5 stars`)}"><span aria-hidden="true">${'★'.repeat(rating)}${'☆'.repeat(5-rating)}</span></span>
-        <blockquote><p>${quote}</p></blockquote>
+        <blockquote><p>${escape(t(es,en))}</p></blockquote>
         <div class="review-author">
-          <span class="review-logo review-logo-${index+1}" aria-hidden="true">${logo}</span>
-          <div><strong lang="${language}">${name}</strong></div>
+          <span class="review-logo review-logo-${index%5+1}" aria-hidden="true">${logo}</span>
+          <div><strong>${escape(name)}</strong></div>
         </div>
       </li>`).join('')}
     </ul>
-    ${link(t('Compartir mi experiencia real','Share my real experience'),WA+'?text='+encodeURIComponent(t('Hola, quiero compartir mi experiencia con UP2DATE.','Hi, I’d like to share my feedback about UP2DATE.')),'outline',external)}
+    ${link(t('Compartir mi experiencia real','Share my real experience'),WA+'?text='+encodeURIComponent(t('Hola, probé UP2DATE y quiero contarles mi experiencia. Antes de publicar mi comentario, por favor pídanme autorización.','Hi, I tried UP2DATE and would like to share my experience. Please ask for my permission before publishing it.')),'outline',external)}
   </section>`;
 }
 
@@ -246,10 +240,10 @@ export function landing(lang, photoData) {
       <video class="hero-film" autoplay muted playsinline loop preload="none" poster="/academies-poster.webp?v=2" data-film="/academies.mp4?v=2" aria-hidden="true"></video>
       <div class="wrap hero-grid">
       <div class="hero-copy"><p class="kicker"><span></span> ${t('Para academias independientes','For independent academies')}</p>
-      <h1>${t('Sabe quién pagó','Know who paid')} <em>${t('y a quién recordarle.','and who needs a reminder.')}</em></h1>
+      <h1>${t('Controla las mensualidades','Track monthly fees')} <em>${t('de tu academia','for your academy')}</em></h1>
       <p class="lead">${t('Mira quién pagó, cuánto te deben y a quién debes recordarle su cuota. Dedica menos tiempo a revisar mensajes y comprobantes.','See who paid, what’s outstanding, and who needs a reminder. Spend less time searching messages and receipts.')}</p>
-      <div class="actions">${cta(lang)}
-      ${link(t('Explorar una academia de ejemplo','Explore an example academy'),'/app?sample=1&lang='+lang,'outline',external)}</div><p class="hero-hint">${icon('check',15)} ${t('Demo sin tarjeta','No card for the demo')}</p></div>
+      <div class="actions">${link(t('Probar con datos de ejemplo','Try with sample data'),'/app?sample=1&lang='+lang,'primary big',external)}
+      ${link(t('Crear mi cuenta','Create my account'),'/register'+(lang==='en'?'?lang=en':''),'outline')}</div><p class="hero-hint">${icon('check',15)} ${t('Demo sin tarjeta','No card for the demo')}</p></div>
       ${dashboardPreview(lang)}
     </div></section>
     <section class="section wrap" id="producto"><div class="section-head"><h2>${t('Todo el mes, a la vista','See your whole month')}</h2><p>${t('De la primera cuota al último recordatorio, en un solo lugar.','From the first fee to the last reminder, in one place.')}</p></div>
@@ -261,13 +255,16 @@ export function landing(lang, photoData) {
       </div></section>
     <section class="section workflow-detail alternate"><div class="wrap split-story">
       ${landingPhoto('admin',t('Administradora de una academia con su computadora y su registro de cuotas','Academy administrator with her laptop and tuition ledger'))}
-      <div><h2>${t('Del listado de alumnos al próximo recordatorio','From your student list to the next reminder')}</h2>
+      <div><h2>${t('Un cobro en la Academia Prisma','A payment at Prisma Academy')}</h2>
         <ol class="story-steps">
-          <li><strong>${t('Trae tu lista de alumnos','Bring your student list')}</strong><p>${t('Importa tu hoja de Excel o CSV y revisa qué filas están listas.','Import your Excel or CSV sheet and review which rows are ready.')}</p></li>
-          <li><strong>${t('Consulta el saldo real','See the outstanding balance')}</strong><p>${t('Registra abonos y descuentos en cada mensualidad para saber cuánto queda por cobrar.','Record partial payments and discounts on each fee to see what is still owed.')}</p></li>
-          <li><strong>${t('Da seguimiento a las cuotas vencidas','Follow up on overdue fees')}</strong><p>${t('Filtra por días de atraso, prepara el mensaje y guarda una nota del seguimiento.','Filter by days overdue, prepare a message and save a follow-up note.')}</p></li>
-        </ol></div>
+          <li><strong>${t('Trae tu lista de alumnos','Bring your student list')}</strong><p>${t('La academia de ejemplo importa su lista y emite la cuota mensual de Luna.','The example academy imports its list and issues Luna’s monthly fee.')}</p></li>
+          <li><strong>${t('Consulta el saldo real','See the outstanding balance')}</strong><p>${t('De una cuota de ₡15.000, la familia abona ₡5.000. Quedan ₡10.000 por cobrar.','The family pays ₡5,000 toward a ₡15,000 fee. The remaining balance is ₡10,000.')}</p></li>
+          <li><strong>${t('Da seguimiento a las cuotas vencidas','Follow up on overdue fees')}</strong><p>${t('Cuando vence la cuota, el recordatorio toma los ₡10.000 de saldo. La academia revisa el mensaje antes de enviarlo.','When the fee is overdue, the reminder uses the ₡10,000 balance. The academy reviews the message before sending it.')}</p></li>
+        </ol><div class="checkout-plan" aria-label="${t('Ejemplo de saldo en el panel','Example balance in the dashboard')}">
+          <strong>${t('Luna · Saldo pendiente','Luna · Outstanding balance')}</strong><b>${t('₡10.000','₡10,000')}</b>
+        </div></div>
     </div></section>
+    ${reviewCarousel(lang)}
     <section class="section alternate" id="planes"><div class="wrap"><div class="section-head"><h2>${t('Un plan para cada academia','A plan for every academy')}</h2><p>${t('Precios mensuales de suscripción en USD.','Monthly subscription prices in USD.')}</p></div><div class="three">${planCards(lang)}</div>
       <div class="section-action">${cta(lang)}</div></div></section>
     <section class="section wrap"><div class="section-head">
@@ -276,7 +273,6 @@ export function landing(lang, photoData) {
     </div>${featureTeasers(lang,features.slice(3),photoData)}</section>
     <section class="section wrap" id="academias"><div class="section-head"><h2>${t('Para quienes enseñan y entrenan','Built for teaching and coaching')}</h2><p>${t('Escenarios de ejemplo para academias de distintos tipos.','Illustrative scenarios for different kinds of academies.')}</p></div>
       <div class="three">${examples.map(([id,es,en,des,den,altEs,altEn]) => `<article class="example-card">${landingPhoto(id,t(altEs,altEn))}<div><h3>${t(es,en)}</h3><p>${t(des,den)}</p></div></article>`).join('')}</div></section>
-    ${reviewCarousel(lang)}
     <section class="section alternate" id="preguntas"><div class="wrap faq"><div><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><p>${t('Habla con nosotros si tienes otra consulta.','Talk to us if you have another question.')}</p>${link(`${icon('message',19)} WhatsApp`,WA,'outline',external)}</div>
     <div>${faqs.map(([es,en,ansEs,ansEn]) => `<details data-motion="accordion"><summary>${t(es,en)}<span aria-hidden="true">+</span></summary><p>${t(ansEs,ansEn)}</p></details>`).join('')}</div></div></section>
     <section class="closing"><div class="wrap"><h2>${t('Empieza con tus próximas mensualidades','Start with your next monthly fees')}</h2>${cta(lang)}</div></section>

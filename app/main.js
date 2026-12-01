@@ -23,7 +23,7 @@ const hosted = path => basePath + path;
 const localPath = path => basePath && (path === basePath || path.startsWith(basePath + '/'))
   ? path.slice(basePath.length) || '/' : path;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const ui = { month: currentMonth(), page: 0, search: '' };
+const ui = { sampleTab, month: currentMonth(), page: 0, search: '' };
 let state, account, route, lang, t, dialog, toastTimer, dialogTrigger;
 const reviewPlayback = { track:null, observer:null, timer:null, direction:1, paused:false };
 
@@ -157,7 +157,6 @@ function connectReviews() {
   clearInterval(reviewPlayback.timer);
   reviewPlayback.track=track;
   if (!track) return;
-  const section=track.closest('section');
   reviewPlayback.direction=1;
   updateReviewButton();
   reviewPlayback.observer=new IntersectionObserver(([entry])=>{
@@ -165,13 +164,13 @@ function connectReviews() {
     if (entry.intersectionRatio<.5) return;
     reviewPlayback.timer=setInterval(()=>{
       if (reviewPlayback.paused || reducedMotion.matches || document.hidden ||
-          section.matches(':hover') || section.contains(document.activeElement)) return;
+          track.contains(document.activeElement)) return;
       const max=track.scrollWidth-track.clientWidth;
       if (max<2) return;
       if (track.scrollLeft>=max-2) reviewPlayback.direction=-1;
       else if (track.scrollLeft<2) reviewPlayback.direction=1;
       moveReviews(track,reviewPlayback.direction);
-    },5000);
+    },3500);
   },{threshold:.5});
   reviewPlayback.observer.observe(track);
 }
@@ -707,6 +706,7 @@ if (sampleRequested) {
     const now=new Date();
     const earlier=new Date(now.getFullYear(),now.getMonth()-1,10);
     issueDues(sample,currentMonth(earlier));
+    recordPartial(sample,sample.dues[0].id,sampleLang==='en'?15:5000);
     issueDues(sample,currentMonth(now));
     payDue(sample,sample.dues.at(-1).id,true);
   }
