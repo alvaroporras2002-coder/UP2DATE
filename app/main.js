@@ -1,17 +1,21 @@
+import { spreadsheetRows, planImport, commitImport } from './import.js';
 import { STORE, LANG, CONSENT, AUDIO, accountOf, activate, addDivision, clean, csv,
-  currentMonth, defaultMessage, effectiveView, guard, integer, issueDues, loadExamples, markets,
+  currentMonth, discountDue, logFollowUp, recordPartial, defaultMessage, effectiveView, guard, integer, issueDues, loadExamples, markets,
   normalize, payDue, planFor, plans, previewDues, readState, reminder, removeExamples, resetOnboarding, saveStudent, saveTemplate,
   setBilling, setIdentity, signIn, viewsFor } from './model.js';
 import { animate, motionCatalog, playSound, soundCatalog, stopSound } from './assets.js';
 import { configureAnalytics, track } from './analytics.js';
 import { catalogPage, home, landing, legalPage, notFound, pageInfo, privateRoutes, publicRoutes } from './public.js';
-import { accessPage, dashboard, historyDialog, previewDialog, reminderDialog, setupPage, studentDialog, titleFor } from './screens.js';
+import { accessPage, dashboard, historyDialog, importDialog, moneyDialog, previewDialog, reminderDialog, setupPage, studentDialog, titleFor } from './screens.js';
 import { btn, escape as e, icon, prefixLinks, textFor } from './ui.js';
 
 const root = document.getElementById('root');
 const floating = document.getElementById('floating');
 const config = JSON.parse(document.getElementById('runtime-config').textContent);
-const storage = window.localStorage;
+const sampleRequested = new URLSearchParams(location.search).get('sample') === '1';
+if (sampleRequested) sessionStorage.setItem('up2date.sampleTab','yes');
+const sampleTab = sessionStorage.getItem('up2date.sampleTab') === 'yes';
+const storage = sampleTab ? window.sessionStorage : window.localStorage;
 const basePath = config.basePath ?? '';
 const hosted = path => basePath + path;
 const localPath = path => basePath && (path === basePath || path.startsWith(basePath + '/'))
@@ -205,6 +209,8 @@ function requireStep(value,step) {
 
 function errorText(error) {
   const errors = {
+    import:['Revisa el formato del archivo. Usa la plantilla y hasta 1.000 filas.','Check the file format. Use the template and up to 1,000 rows.'],
+    payment:['Revisa el importe. No puede exceder el saldo disponible.','Check the amount. It cannot exceed the available balance.'],
     email:['Usa un correo ficticio válido que termine en .test.','Use a valid fictional email ending in .test.'],
     amount:['Introduce un importe entre 0 y 1.000.000.000.','Enter an amount between 0 and 1,000,000,000.'],
     date:['El vencimiento debe estar entre 1 y 31.','The due day must be between 1 and 31.'],
@@ -243,6 +249,9 @@ const dashboardForms = {
   'home-view':(value,values)=>setView(value,values.view),
   division:(value,values,key)=>addDivision(value,key,values.name),
   student:(value,values,key)=>saveStudent(value,values,key),
+  partial:(value,values,key)=>recordPartial(value,key,values.amount),
+  discount:(value,values,key)=>discountDue(value,key,values.amount),
+  'follow-up':(value,values,key)=>logFollowUp(value,key,values),
   template:(value,values)=>saveTemplate(value,values.name,values.template)
 };
 
@@ -255,6 +264,15 @@ document.addEventListener('submit',async event => {
   const button=event.submitter;
   if (button) button.disabled=true;
   try {
+    if (kind==='import-preview') {
+      let table;
+      try { table=await spreadsheetRows(values.file); }
+      catch { throw new Error('import'); }
+      const rows=planImport(account,table);
+      ui.importTable=table;
+      startDialog(t('Importar alumnos','Import students'),importDialog(t,rows));
+      return;
+    }
     if (kind==='sign-in') return await logIn(values.email,'email');
     if (kind==='setup-preview') {
       previewDues(account,values.month);
@@ -313,6 +331,26 @@ async function selectPlan(key) {
 }
 
 const actions = {
+  'import-students':()=>{
+    ui.importTable=null;
+    startDialog(t('Importar alumnos','Import students'),importDialog(t));
+  },
+  'import-template':()=>{
+    const file=new Blob(['\uFEFF'+t('Nombre,Teléfono,Tarifa','Name,Phone,Fee')+'\r\n'],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(file);
+    const anchor=document.createElement('a');
+    anchor.href=url; anchor.download='up2date-students.csv'; anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },
+  'confirm-import':async ()=>{
+    const table=ui.importTable;
+    if (!table) return;
+    ui.importTable=null;
+    const count=await mutate(value=>commitImport(assertActive(value),table));
+    closeDialog(); render();
+    toast(t(`${count} alumnos importados`,`${count} students imported`));
+  },
+  'manage-due':key=>startDialog(t('Abonos y descuento','Payments and discount'),moneyDialog(account,key,t)),
   google:()=>logIn('up2date.google@example.test','google'),
   logout:async ()=>{
     await mutate((value,state)=>{ state.session=null; });
@@ -586,6 +624,10 @@ document.addEventListener('change',event=>{
   } else if (key==='view') {
     const preview=input.closest('form')?.querySelector('#view-preview');
     if (preview) { preview.textContent=input.dataset.preview; animate(preview,'preview'); }
+  } else if (key==='allMonths' || key==='aging') {
+    ui[key]=key==='allMonths'?input.checked:input.value;
+    render();
+    root.querySelector(`[data-change="${key}"]`)?.focus();
   } else if (['month','studentStatus','groups','sites','feeStatus'].includes(key) && input.value !== ui[key]) {
     if (key==='month' && (!input.value || !input.validity.valid)) { toast(errorText(new Error('month')),'error'); return; }
     if (key==='month' && route==='/setup') { ui.month=input.value; return; }
@@ -624,5 +666,25 @@ window.addEventListener('storage',event=>{
   if (event.key===CONSENT) { configureAnalytics(config,storage); showCookies(); }
   if (event.key===AUDIO) { if (storage.getItem(AUDIO)!=='yes') stopSound(); soundToggle(); }
 });
+if (sampleRequested) {
+  const sampleLang = new URLSearchParams(location.search).get('lang')==='en'?'en':'es';
+  const exampleState=readState(storage);
+  const sample=signIn(exampleState,'showcase@example.test',sampleLang);
+  activate(sample,'expansion');
+  if (!sample.onboarding.complete) {
+    sample.profile.name=sampleLang==='en'?'Prisma Example Academy':'Academia Prisma de ejemplo';
+    sample.profile.fee=sampleLang==='en'?45:15000;
+    sample.profile.view='collections';
+    sample.onboarding={step:5,complete:true};
+    loadExamples(sample);
+    const now=new Date();
+    const earlier=new Date(now.getFullYear(),now.getMonth()-1,10);
+    issueDues(sample,currentMonth(earlier));
+    issueDues(sample,currentMonth(now));
+    payDue(sample,sample.dues.at(-1).id,true);
+  }
+  storage.setItem(STORE,JSON.stringify(exampleState));
+  history.replaceState({},'',hosted('/app'));
+}
 configureAnalytics(config,storage);
 render(true);

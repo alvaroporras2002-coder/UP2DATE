@@ -6,7 +6,7 @@ export const privateRoutes = ['/register','/login','/plans','/checkout','/confir
   '/app/collections','/app/students','/app/groups','/app/sites','/app/fees','/app/reminders','/app/settings','/app/plan'];
 
 const marketing = {
-  title: ['Tus mensualidades, en orden.','Monthly fees, in order.'],
+  title: ['Sabe quién pagó y a quién recordarle','Know who paid and who needs a reminder'],
   description: [
     'Consulta quién pagó, cuánto falta y a quién debes recordarle su cuota. UP2DATE organiza las mensualidades de tu academia.',
     'See who paid, what is outstanding, and who needs a reminder. UP2DATE organizes your academy’s monthly fees.'
@@ -133,9 +133,10 @@ export function landing(lang) {
   return `${header(lang)}<main id="main">
     <section class="hero"><div class="wrap hero-grid">
       <div class="hero-copy"><p class="kicker"><span></span> ${t('Para academias independientes','For independent academies')}</p>
-      <h1>${t('Tus mensualidades,','Monthly fees,')} <em>${t('en orden.','in order.')}</em></h1>
+      <h1>${t('Sabe quién pagó','Know who paid')} <em>${t('y a quién recordarle.','and who needs a reminder.')}</em></h1>
       <p class="lead">${t('Mira quién pagó, cuánto te deben y a quién debes recordarle su cuota. Dedica menos tiempo a revisar mensajes y comprobantes.','See who paid, what’s outstanding, and who needs a reminder. Spend less time searching messages and receipts.')}</p>
-      ${cta(lang)}<p class="hero-hint">${icon('check',15)} ${t('Demo sin tarjeta','No card for the demo')}</p></div>
+      <div class="actions">${cta(lang)}
+      ${link(t('Explorar una academia de ejemplo','Explore an example academy'),'/app?sample=1&lang='+lang,'outline',external)}</div><p class="hero-hint">${icon('check',15)} ${t('Demo sin tarjeta','No card for the demo')}</p></div>
       ${dashboardPreview(lang)}
     </div></section>
     <section class="section wrap" id="producto"><div class="section-head"><h2>${t('Todo el mes, a la vista','See your whole month')}</h2><p>${t('De la primera cuota al último recordatorio, en un solo lugar.','From the first fee to the last reminder, in one place.')}</p></div>

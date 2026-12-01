@@ -1,4 +1,4 @@
-import { activities, breakdown, currentMonth, currencies, dueStatus, effectiveView, formatDay,
+import { activities, breakdown, currentMonth, currencies, daysLate, dueBalance, duePaid, dueStatus, effectiveView, formatDay,
   localeOf, markets, money, planFor, plans, previewDues, reminder, suggestedView, viewsFor } from './model.js';
 import { planCards, home, pageInfo } from './public.js';
 import { brand, btn, check, escape as e, field, icon, link, option, submit, textFor } from './ui.js';
@@ -169,8 +169,9 @@ function duesTable(account,rows,t,compact = false) {
   return `<div class="table-scroll" data-enter="table"><table><thead><tr>
     ${[t('Alumno','Student'),t('Vencimiento','Due date'),t('Importe','Amount'),t('Estado','Status'),...(compact?[]:[t('Acciones','Actions')])].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(row=>`<tr data-motion="row"><th scope="row">${e(row.name)} ${row.example ? demoTag(t) : ''}</th>
-      <td>${e(formatDay(row.due,locale))}</td><td>${e(amountOf(profile,row))}</td><td>${dueBadge(row,t)}</td>
+      <td>${e(formatDay(row.due,locale))}</td><td>${e(amountOf(profile,row))}${row.discount || duePaid(row) ? `<br><small>${t('Saldo','Balance')} ${e(amountOf(profile,{...row,amount:dueBalance(row)}))}</small>` : ''}</td><td>${dueBadge(row,t)}</td>
       ${compact ? '' : `<td><div class="actions">${btn(row.paidAt ? t('Revertir pago','Reverse payment') : t('Registrar pago','Record payment'),row.paidAt ? 'reverse-payment' : 'record-payment','small outline',`data-key="${e(row.id)}"`)}
+      ${btn(t('Abonos y descuento','Payments and discount'),'manage-due','small quiet',`data-key="${e(row.id)}"`)}
       ${row.paidAt ? '' : btn(t('Recordatorio','Reminder'),'open-reminder','small quiet',`data-key="${e(row.id)}"`)}</div></td>`}</tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -207,7 +208,7 @@ function students(account,ui,t) {
   const filters=plan.groups ? field(t('Estado','Status'),select('studentStatus',[option('',t('Todos','All'),ui.studentStatus),option('active',t('Activos','Active'),ui.studentStatus),option('inactive',t('Inactivos','Inactive'),ui.studentStatus)],'data-change="studentStatus"'))+
     available.map(type=>field(t(...viewNames[type].slice(0,2)),select(type,[option('',t('Todos','All'),ui[type]),...account[type].map(row=>option(row.id,row.name,ui[type]))],`data-change="${type}"`))).join('') : '';
   return heading(t('Alumnos','Students'),t(`${account.students.filter(row=>row.active).length} de ${plan.limit} alumnos activos`,`${account.students.filter(row=>row.active).length} of ${plan.limit} active students`),
-    btn(`${icon('plus',18)} ${t('Agregar alumno','Add student')}`,'add-student','primary'))+
+    `<div class="actions">${btn(t('Importar alumnos','Import students'),'import-students','outline')}${btn(`${icon('plus',18)} ${t('Agregar alumno','Add student')}`,'add-student','primary')}</div>`)+
     `<section class="panel"><div class="filters">${field(t('Buscar por nombre','Search by name'),input('search',ui.search,'type="search" maxlength="80" data-input="search"'))}${filters}</div>
     <div id="student-results">${studentResults(rows,account,ui,t)}</div></section>`;
 }
@@ -253,10 +254,17 @@ function divisions(account,ui,t,type) {
 }
 
 function reminders(account,ui,t) {
-  const rows=activeMonth(account,ui).filter(row=>!row.paidAt);
+  const rows=account.dues.filter(row=>!row.paidAt && (ui.allMonths || row.month===ui.month))
+    .filter(row=>ui.aging==='upcoming'?daysLate(row)===0:ui.aging==='30'?daysLate(row)>=30:ui.aging==='1'?daysLate(row)>0&&daysLate(row)<30:true)
+    .sort((a,b)=>a.due.localeCompare(b.due));
+  const filters=`<div class="filters">${field(t('Atraso','Days overdue'),select('aging',[
+    option('',t('Todos','All'),ui.aging??''),option('upcoming',t('Al día','Not overdue'),ui.aging),option('1',t('1–29 días','1–29 days'),ui.aging),
+    option('30',t('30 días o más','30 days or more'),ui.aging)],'data-change="aging"'))}
+    <label class="check-field"><input type="checkbox" data-change="allMonths" ${ui.allMonths?'checked':''}> ${t('Todos los meses','All months')}</label></div>`;
   return heading(t('Recordatorios','Reminders'),t('Revisa el texto y elige cómo compartirlo.','Review the text and choose how to share it.'),monthInput(ui.month,t))+
-    panel(t('Cuotas por cobrar','Outstanding fees'),rows.length ? `<ul class="student-list">${rows.map(row=>`<li><div><strong>${e(row.name)}</strong> ${row.example ? demoTag(t) : ''}<small>${e(amountOf(account.profile,row))} · ${e(formatDay(row.due,localeOf(account.profile)))}</small></div>
-    ${btn(t('Preparar recordatorio','Prepare reminder'),'open-reminder','outline',`data-key="${e(row.id)}"`)}</li>`).join('')}</ul>` : empty(t('No hay recordatorios pendientes','No pending reminders')))+
+    panel(t('Cuotas por cobrar','Outstanding fees'),filters+(rows.length ? `<ul class="student-list">${rows.map(row=>`<li><div><strong>${e(row.name)}</strong> ${row.example ? demoTag(t) : ''}<small>${e(amountOf(account.profile,{...row,amount:dueBalance(row)}))} · ${e(formatDay(row.due,localeOf(account.profile)))}${daysLate(row)?` · ${daysLate(row)} ${t('días de atraso','days overdue')}`:''}</small>
+    ${row.followUps?.findLast(item=>item.sent) ? `<small>${t('Último envío registrado','Last marked sent')} · ${e(formatDay(row.followUps.findLast(item=>item.sent).at,localeOf(account.profile)))}</small>` : ''}</div>
+    ${btn(t('Preparar recordatorio','Prepare reminder'),'open-reminder','outline',`data-key="${e(row.id)}"`)}</li>`).join('')}</ul>` : empty(t('No hay recordatorios pendientes','No pending reminders'))))+
     (planFor(account).groups ? panel(t('Plantillas reutilizables','Reusable templates'),
       (account.templates.length ? `<ul class="first-records">${account.templates.map(item=>`<li>${e(item.name)} ${btn(t('Quitar','Remove'),'remove-template','small quiet',`data-key="${e(item.id)}"`)}</li>`).join('')}</ul>` : '')+
       form('template',field(t('Nombre de la plantilla','Template name'),input('name','','maxlength="50" required'))+
@@ -322,13 +330,17 @@ export function reminderDialog(account,id,t) {
   if (!row) return '';
   const phone = account.students.find(student=>student.id===row.studentId)?.phone ?? '';
   const validPhone = /^\+[1-9][0-9]{6,14}$/.test(phone);
-  return `<p><strong>${e(row.name)}</strong> · ${e(amountOf(account.profile,row))}</p>
+  return `<p><strong>${e(row.name)}</strong> · ${e(amountOf(account.profile,{...row,amount:dueBalance(row)}))}</p>
     ${planFor(account).groups && account.templates.length ? field(t('Plantilla','Template'),select('template',[
       option('',t('Predeterminada','Default'),''),...account.templates.map(item=>option(item.id,item.name,''))
     ],`data-change="reminder-template" data-row="${e(id)}"`)) : ''}
     ${field(t('Mensaje editable','Editable message'),textarea('message',reminder(account,row),1000,true))}
     <div class="actions">${btn(t('Copiar mensaje','Copy message'),'copy-message','outline')}
     ${btn(t('Abrir WhatsApp','Open WhatsApp'),'whatsapp','primary',`${validPhone ? `data-key="${e(phone)}"` : 'disabled'}`)}</div>
+    ${form('follow-up',check('sent',t('Marcar recordatorio como enviado','Mark reminder as sent'))+
+      field(t('Nota de seguimiento','Follow-up note'),textarea('note','',250))+submit(t('Guardar seguimiento','Save follow-up')),`data-key="${e(id)}"`)}
+    ${row.followUps?.length ? `<h3>${t('Historial de seguimiento','Follow-up history')}</h3><ul>${row.followUps.slice().reverse().map(item=>
+      `<li>${e(formatDay(item.at,localeOf(account.profile)))} · ${item.sent?t('Envío registrado','Marked sent'):t('Nota','Note')} ${e(item.note)}</li>`).join('')}</ul>` : ''}
     ${validPhone ? '' : `<p class="muted">${t('Agrega un teléfono internacional al alumno para poder abrir WhatsApp.','Add an international number to the student before opening WhatsApp.')}</p>`}`;
 }
 export function previewDialog(account,month,t) {
@@ -342,4 +354,27 @@ export function previewDialog(account,month,t) {
 export function titleFor(route,lang,account) {
   if(route === '/app') return textFor(lang)(...viewNames[effectiveView(account)].slice(0,2));
   return pageInfo(route,lang).title;
+}
+
+export function moneyDialog(account,id,t) {
+  const row=account.dues.find(item=>item.id===id);
+  if (!row) return '';
+  const format=amount=>e(amountOf(account.profile,{...row,amount}));
+  const key=`data-key="${e(id)}"`;
+  return `<p>${t('Mensualidad','Fee')} ${format(row.amount)} · ${t('Pagado','Paid')} ${format(duePaid(row))} · <strong>${t('Saldo','Balance')} ${format(dueBalance(row))}</strong></p>
+    ${dueBalance(row)>0 ? form('partial',field(t('Importe del abono','Partial payment'),input('amount','','type="number" min="0" step="any" required'))+submit(t('Registrar abono','Record partial payment')),key) : ''}
+    ${form('discount',field(t('Descuento total','Total discount'),input('amount',row.discount??0,'type="number" min="0" step="any" required'))+submit(t('Guardar descuento','Save discount')),key)}
+    ${(row.payments?.length || (!row.payments && row.paidAt)) ? btn(t('Revertir último pago','Reverse last payment'),'reverse-payment','outline',key) : ''}
+    ${row.payments?.length ? `<ul>${row.payments.map(item=>`<li>${e(formatDay(item.at,localeOf(account.profile)))} · ${format(item.amount)}</li>`).join('')}</ul>` : ''}`;
+}
+
+export function importDialog(t,rows=[]) {
+  const labels={ready:t('Listo','Ready'),duplicate:t('Duplicado','Duplicate'),invalid:t('Datos inválidos','Invalid data'),limit:t('Límite del plan','Plan limit')};
+  return `<p>${t('Selecciona Excel (.xlsx) o CSV. Usa Nombre, Teléfono y Tarifa. El nombre es obligatorio.','Select an Excel (.xlsx) or CSV file. Use Name, Phone and Fee. The name is required.')}</p>
+    ${btn(t('Descargar plantilla CSV','Download CSV template'),'import-template','outline')}
+    ${form('import-preview',field(t('Archivo','File'),'<input name="file" type="file" accept=".csv,.xlsx" required>')+submit(t('Previsualizar','Preview')))}
+    ${rows.length ? `<p>${rows.filter(row=>row.status==='ready').length} ${t('alumnos listos para importar','students ready to import')}</p>
+      <div class="table-scroll"><table><thead><tr><th>#</th><th>${t('Nombre','Name')}</th><th>${t('Estado','Status')}</th></tr></thead>
+      <tbody>${rows.map(row=>`<tr><td>${row.line}</td><td>${e(row.name)}</td><td>${labels[row.status]}</td></tr>`).join('')}</tbody></table></div>
+      ${rows.some(row=>row.status==='ready')?btn(t('Confirmar importación','Confirm import'),'confirm-import','primary'):''}` : ''}`;
 }

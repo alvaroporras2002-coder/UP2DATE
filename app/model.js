@@ -199,10 +199,62 @@ export function issueDues(account, month) {
   return rows.length;
 }
 
-export function payDue(account, id, paid) {
-  const row = account.dues.find(due => due.id === id);
+function findDue(account,id) {
+  const row=account.dues.find(due=>due.id===id);
   if (!row) throw new Error('fields');
-  row.paidAt = paid ? row.paidAt ?? new Date().toISOString() : null;
+  return row;
+}
+
+const precision = (row,value) => moneyNumber(value,row.currency ?? 'USD');
+export const duePaid = row => row.payments ? precision(row,row.payments.reduce((sum,payment)=>sum+payment.amount,0)) : row.paidAt ? row.amount : 0;
+export const dueBalance = row => precision(row,Math.max(0,row.amount-(row.discount ?? 0)-duePaid(row)));
+export const daysLate = (row,today=localDay()) => Math.max(0,Math.round((Date.parse(today)-Date.parse(row.due))/86400000));
+
+function updatePaidAt(row) {
+  row.paidAt = dueBalance(row)===0 ? row.payments.at(-1)?.at ?? new Date().toISOString() : null;
+}
+
+export function recordPartial(account,id,raw) {
+  const row=findDue(account,id);
+  const amount=precision(row,raw);
+  if (amount<=0 || amount>dueBalance(row)) throw new Error('payment');
+  row.payments ??= [];
+  row.payments.push({amount,at:new Date().toISOString()});
+  updatePaidAt(row);
+}
+
+export function discountDue(account,id,raw) {
+  const row=findDue(account,id);
+  const amount=precision(row,raw);
+  if (amount>precision(row,row.amount-duePaid(row))) throw new Error('payment');
+  if (!row.payments && row.paidAt) row.payments=[{amount:row.amount,at:row.paidAt}];
+  row.payments ??= [];
+  row.discount=amount;
+  updatePaidAt(row);
+}
+
+export function payDue(account,id,paid) {
+  const row=findDue(account,id);
+  if (paid) {
+    const remaining=dueBalance(row);
+    if (remaining>0) recordPartial(account,id,remaining);
+    else if (!row.paidAt) {
+      row.payments ??= [];
+      updatePaidAt(row);
+    }
+    return;
+  }
+  if (row.payments) { row.payments.pop(); updatePaidAt(row); }
+  else row.paidAt=null;
+}
+
+export function logFollowUp(account,id,{ sent,note }) {
+  const row=findDue(account,id);
+  const message=clean(note,250);
+  if (!sent && !message) throw new Error('fields');
+  row.followUps ??= [];
+  if (row.followUps.length>=100) throw new Error('fields');
+  row.followUps.push({ sent:Boolean(sent),note:message,at:new Date().toISOString() });
 }
 
 export const dueStatus = (row, today = localDay()) => row.paidAt ? 'paid' : row.due < today ? 'overdue' : 'pending';
@@ -214,7 +266,8 @@ export function breakdown(rows, fallbackCurrency, today) {
     const bucket = result[currency] ??= { paid: 0, pending: 0, overdue: 0 };
     const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;
     const status = dueStatus(row, today);
-    bucket[status] = Number((bucket[status] + row.amount).toFixed(digits));
+    bucket.paid = Number((bucket.paid + duePaid(row)).toFixed(digits));
+    if (status!=='paid') bucket[status] = Number((bucket[status] + dueBalance(row)).toFixed(digits));
   }
   if (!Object.keys(result).length) result[fallbackCurrency] = { paid: 0, pending: 0, overdue: 0 };
   return result;
@@ -258,7 +311,7 @@ export function reminder(account, row, template = account.profile.template) {
   const profile = account.profile;
   const replacements = {
     name: account.students.find(student => student.id === row.studentId)?.name ?? row.name,
-    amount: money(row.amount, row.currency ?? profile.currency, localeOf(profile)),
+    amount: money(dueBalance(row), row.currency ?? profile.currency, localeOf(profile)),
     due: formatDay(row.due, localeOf(profile)), instructions: profile.instructions
   };
   return template.replace(/\{(name|amount|due|instructions)\}/g, (_, key) => replacements[key]);
@@ -283,7 +336,7 @@ export function csv(rows, fallbackCurrency) {
     if (/^[\s]*[=+\-@]|^[\t\r\n]/.test(value)) value = "'" + value;
     return '"' + value.replaceAll('"','""') + '"';
   }).join(',');
-  return ['name,month,due,amount,currency,paid_at', ...rows.map(row => line([
-    row.name, row.month, row.due, row.amount, row.currency ?? fallbackCurrency, row.paidAt
+  return ['name,month,due,amount,currency,paid_at,discount,collected,balance', ...rows.map(row => line([
+    row.name, row.month, row.due, row.amount, row.currency ?? fallbackCurrency, row.paidAt, row.discount ?? 0, duePaid(row), dueBalance(row)
   ]))].join('\r\n');
 }
