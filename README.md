@@ -38,6 +38,10 @@ Con el servidor local, abre [Catálogo creativo](http://localhost:4173/catalog) 
 
 Las fotografías representan escenarios ficticios. El uso de las imágenes se rige por las condiciones de contenido de los [términos de OpenAI](https://openai.com/policies/terms-of-use/). La atribución y el enlace de procedencia también aparecen en los metadatos del catálogo.
 
+## GitHub Pages
+
+En [Settings → Pages](https://github.com/alvaroporras2002-coder/UP2DATE/settings/pages), selecciona **GitHub Actions** como fuente. El workflow **Deploy UP2DATE to GitHub Pages** publica desde `main` cuando recibe cambios. También se puede ejecutar desde la pestaña **Actions**. GitHub proporciona la URL base durante la compilación para que las rutas y recursos funcionen bajo `/UP2DATE/`.
+
 ## Despliegue estático
 
 El alojamiento debe servir `dist/`, resolver las rutas limpias buscando su `index.html` y servir `404.html` con estado 404 para rutas inexistentes. Hay configuración para Netlify en `netlify.toml` y cabeceras en `public/_headers`. El servidor local permite HTTP para pruebas.
@@ -48,7 +52,7 @@ El alojamiento debe servir `dist/`, resolver las rutas limpias buscando su `inde
 
 | Variable | Uso |
 | --- | --- |
-| `UP2DATE_SITE_URL` | Origen HTTPS definitivo para enlaces canónicos y alternativos, etiquetas sociales y sitemap. Sin dominio, las páginas conservan `noindex` y el sitemap queda vacío. |
+| `UP2DATE_SITE_URL` | URL base HTTPS definitiva para enlaces canónicos y alternativos, etiquetas sociales y sitemap. Sin dominio, las páginas conservan `noindex` y el sitemap queda vacío. |
 | `UP2DATE_GA_ID` | ID público de un flujo web GA4, por ejemplo `G-XXXXXXXXXX`. Solo se carga tras el consentimiento. |
 | `UP2DATE_GA_DEBUG` | Con `true`, emite eventos locales de prueba con `up2date:analytics` y activa DebugView si hay un ID real. Déjala en `false` para producción. |
 | `UP2DATE_SEARCH_VERIFICATION` | Token opcional de propiedad del tipo URL-prefix en Search Console. Para una propiedad de dominio, verifica mediante DNS. |

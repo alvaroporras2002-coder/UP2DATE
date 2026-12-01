@@ -27,3 +27,9 @@ export const submit = label => `<button class="button primary" type="submit">${l
 export const option = (value,label,selected) => `<option value="${escape(value)}"${value === selected ? ' selected' : ''}>${escape(label)}</option>`;
 export const field = (label,input,help = '') => `<label class="field"><span>${label}</span>${input}${help ? `<small>${help}</small>` : ''}</label>`;
 export const check = (name,label,value = false) => `<label class="check-field"><input type="checkbox" name="${name}" ${value ? 'checked' : ''}> <span>${label}</span></label>`;
+
+export function prefixLinks(html, basePath) {
+  if (!basePath) return html;
+  return html.replace(/(href|src)="(\/(?!\/)[^"]*)"/g, (attribute, name, path) =>
+    path === basePath || path.startsWith(basePath + '/') ? attribute : `${name}="${basePath}${path}"`);
+}
